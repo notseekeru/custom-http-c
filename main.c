@@ -15,17 +15,22 @@
 // Bonus: Handle edge cases (no space, invalid format).
 
 const char* extract_path(const char *request_line) {
-  for (int i = 0; i < strlen(request_line); i++) {
-    if (request_line[i] == ' '){
-      return &request_line[i];
+  for (int i = 0; request_line[i] != '\0'; i++) {
+    if (request_line[i] == ' ') {
+        printf("\n");
+    } else {
+        printf("%c", request_line[i]);
     }
   }
+
   return NULL;
 }
 
 int main() {
-    char* line = "GET /index.html HTTP/1.1";
-    const char* path = extract_path(line);
-    printf("Path: %s\n", path);
-    return 0;
+
+  const char *request = "Red Green Blue";
+
+  extract_path(request);
+
+  return 0;
 }
