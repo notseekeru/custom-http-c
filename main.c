@@ -16,7 +16,7 @@ const char* extract_path_pointer(const char *request_line) {
 }
 
 int main() {
-  const char *request = "Red Green Blue";
+  const char* request = "Red Green Blue";
   extract_path_pointer(request);
   return 0;
 }
