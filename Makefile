@@ -12,3 +12,6 @@ clean:
 
 get:
 	curl --http0.9 $(HOST)
+
+xxd:
+	./bin/main | xxd
