@@ -31,23 +31,39 @@ KVPair *kv_helper(char *key_source, char *value_source) {
   return pair;
 }
 
-const char* extract_path(const char *request_line) {
-  while (*request_line != '\0') {
-    if (*request_line == ' ') {
-        printf("\n");
-    } else {
-        printf("%c", *request_line);
+const char* splitter(const char *split_string) {
+  // can allocate 255 chars becuz of null terminator
+  char temp_key[256] = {0};
+  char temp_value[256] = {0};
+  KVPair *pairs_array[100];
+  int index = 0;
+  int space_count = 0;
+
+  while (*split_string != '\0') {
+    if (*split_string == ' ') {
+      sprintf(temp_key, "%d", space_count);
+      pairs_array[space_count] = kv_helper(temp_key, temp_value);
+
+      printf("Key: %s, Value: %s\n", pairs_array[space_count]->key, pairs_array[space_count]->value);
+
+      space_count++;
     }
-    request_line++;
+
+    temp_key[space_count] = *temp_value;
+    temp_value[index] = *split_string;
+
+    split_string++; // Move to the next pointer character in the input string
+    index++;
   }
 
-  printf("\n");
+  temp_value[index] = '\0'; // Null-terminate the string
 
   return NULL;
 }
 
 int main() {
   const char* request = "GET / HTTP/1.1\r\n";
-  extract_path(request);
+  splitter(request);
+
   return 0;
 }
