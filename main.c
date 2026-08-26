@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
+#include "kv_helper.c"
 
 int main() {
   int socket_fd = socket(AF_INET, SOCK_STREAM, 0);
