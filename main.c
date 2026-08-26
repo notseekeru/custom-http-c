@@ -1,6 +1,6 @@
 #include <stdio.h>
 
-const char* extract_path_pointer(const char *request_line) {
+const char* extract_path(const char *request_line) {
   while (*request_line != '\0') {
     if (*request_line == ' ') {
         printf("\n");
@@ -17,6 +17,6 @@ const char* extract_path_pointer(const char *request_line) {
 
 int main() {
   const char* request = "Red Green Blue";
-  extract_path_pointer(request);
+  extract_path(request);
   return 0;
 }
