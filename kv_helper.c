@@ -1,3 +1,8 @@
+// kv_helper.c
+// This file contains a helper function to create a key-value pair structure.
+// The function allocates memory for the structure and its members, and copies the provided key and value strings into the allocated memory.
+// Usage: for simple key-value storage or passing around key-value pairs like a hashmap entry.
+
 typedef struct {
     char *key;
     char *value;
@@ -28,7 +33,7 @@ KVPair *kv_helper(char *key_source, char *value_source) {
 }
 
 // -- Example usage of kv_helper function --
-// KVPair *my_pair = kv_helper("yuri", "secret123");
+// KVPair *my_pair = kv_helper("Content-Type", "application/json");
 
 // if (my_pair == NULL) return -1;
 
