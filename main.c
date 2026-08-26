@@ -16,7 +16,7 @@ const char* extract_path(const char *request_line) {
 }
 
 int main() {
-  const char* request = "Red Green Blue";
+  const char* request = "GET / HTTP/1.1\r\n";
   extract_path(request);
   return 0;
 }
