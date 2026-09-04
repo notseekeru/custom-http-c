@@ -19,14 +19,10 @@ int split(char *str, char delim, char *result[]) {
 }
 
 int main() {
-  char request[] = "GET / HTTP/1.1\r\n"; // mutated
+  char request[] = "GET /index.html HTTP/1.1\r\n"; // mutated
   char* result[64] = {0};
   split(request, ' ', result);
   fwrite(request, 1, sizeof(request), stdout);
-
-  for (int i = 0; i <= 2; i++){
-    printf("%s", result[i]);
-  }
 
   return 0;
 }
