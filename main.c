@@ -22,25 +22,39 @@ int main() {
   char request[] = "GET /index.html HTTP/1.1\r\n"; // mutated
   char* result[64] = {0};
   split(request, ' ', result);
+  result[2][strcspn(result[2], "\r\n")] = '\0';
   fwrite(request, 1, sizeof(request), stdout);
-  fwrite(result[0], 1, strlen(result[0]), stdout);
-  fwrite("\n", 1, 1, stdout);
-  fwrite("\n", 1, 1, stdout);
 
-  KVPair *item = kv_helper("method", result[0]);
-  if (item == NULL) return 1;
+  KVPair *method = kv_helper("method", result[0]);
+  if (method == NULL) return 1;
+  KVPair *endpoint = kv_helper("endpoint", result[1]);
+  if (endpoint == NULL) return 1;
+  KVPair *protocol = kv_helper("protocol", result[2]);
+  if (protocol == NULL) return 1;
 
-  printf("%s: %s\n", item->key, item->value);
-
-  if (strcmp(item->value, "GET") == 0) {
+  if (strcmp(method->value, "GET") == 0) {
     printf("Method is GET\n");
-  } else if (strcmp(item->value, "POST") == 0) {
+  } else if (strcmp(method->value, "POST") == 0) {
     printf("Method is POST\n");
   } else {
     printf("Method is unknown\n");
   }
 
-  free(item);
+  if (strcmp(endpoint->value, "/index.html") == 0) {
+    printf("Endpoint is /index.html\n");
+  } else {
+    printf("Endpoint is unknown\n");
+  }
+
+  if (strcmp(protocol->value, "HTTP/1.1") == 0) {
+    printf("Protocol is HTTP/1.1\n");
+  } else {
+    printf("Protocol is unknown, only HTTP/1.1 is supported\n");
+  }
+
+  free(method);
+  free(endpoint);
+  free(protocol);
 
   return 0;
 }
