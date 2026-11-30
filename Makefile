@@ -1,7 +1,8 @@
 HOST = http://localhost:8080
 
 gdb:
-	cc -Wall -Wextra -g -o ./bin/main main.c
+	mkdir -p ./bin
+	cc -Wall -Wextra -g -O0 -o ./bin/main main.c
 	gdb ./bin/main
 
 all:
