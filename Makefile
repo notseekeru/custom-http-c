@@ -15,8 +15,11 @@ run: all
 clean:
 	rm -rf ./bin/**
 
+xxd:
+	./bin/main | xxd
+
 get:
 	curl --http0.9 $(HOST)
 
-xxd:
-	./bin/main | xxd
+post:
+	curl -X POST $(HOST) -d "Hello, World!"
