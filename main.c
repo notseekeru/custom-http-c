@@ -4,21 +4,21 @@
 #include "kv_helper.c"
 #include "split.c"
 
-KVPair kvListForQueryParameters[64] = {0};
+KVPair parsed_params[64] = {0};
 
 int main() {
   char request[] = "GET /index.html?param1=value1&param2=value2 HTTP/1.1\r\n"; // mutated
   char request2[] = "GET /index.html?param1=value1 HTTP/1.1\r\n"; // mutated
-  char* result[64] = {0};
-  split(request, ' ', result);
-  result[2][strcspn(result[2], "\r\n")] = '\0';
+  char* line_parts[64] = {0};
+  split(request, ' ', line_parts);
+  line_parts[2][strcspn(line_parts[2], "\r\n")] = '\0';
   fwrite(request, 1, sizeof(request), stdout);
 
-  KVPair *method = kv_helper("method", result[0]);
+  KVPair *method = kv_helper("method", line_parts[0]);
   if (method == NULL) return 1;
-  KVPair *endpoint = kv_helper("endpoint", result[1]);
-  if (endpoint == NULL) return 1;
-  KVPair *protocol = kv_helper("protocol", result[2]);
+  KVPair *request_target = kv_helper("request_target", line_parts[1]);
+  if (request_target == NULL) return 1;
+  KVPair *protocol = kv_helper("protocol", line_parts[2]);
   if (protocol == NULL) return 1;
 
   if (strcmp(method->value, "GET") == 0) {
@@ -35,48 +35,51 @@ int main() {
     printf("Protocol is unknown, only HTTP/1.1 is supported\n");
   }
 
-  KVPair kvListForQueryParameters[64] = {0};
+  KVPair *path = NULL;
+  KVPair *raw_query = NULL;
 
-  if (strstr(endpoint->value, "?") != NULL) {
-    char* queryString[64] = {0};
-    char* queryParameter[64] = {0};
+  if (strstr(request_target->value, "?") != NULL) {
+    char* target_parts[64] = {0};
+    char* raw_params[64] = {0};
 
-    split(endpoint->value, '?', queryString);
+    split(request_target->value, '?', target_parts);
 
-  if (strcmp(queryString[0], "/index.html") == 0) {
-    printf("Endpoint is /index.html\n");
-  } else {
-    printf("Endpoint is unknown\n");
-  }
-    KVPair *queryStringKV = kv_helper("queryStringKV", queryString[1]);
-    printf("queryStringKV: %s\n", queryStringKV->value);
+    KVPair *path = kv_helper("path", target_parts[0]);
+    if (path == NULL) return 1;
 
-    if (queryStringKV->value != NULL && *queryStringKV->value != '\0') {
+    if (strcmp(path->value, "/index.html") == 0) {
+      printf("path is /index.html\n");
+    } else {
+      printf("path is unknown\n");
+    }
 
-      split(queryString[1], '&', queryParameter);
+    KVPair *raw_query = kv_helper("raw_query", target_parts[1]);
 
-      for (int i = 0; i < 64 && queryParameter[i] != NULL; i++) {
-        kvListForQueryParameters[i] = *kv_helper("queryParameter", queryParameter[i]);
-        printf("queryParameter %d: %s\n", i, kvListForQueryParameters[i].value);
-      }
+    if (raw_query->value != NULL && *raw_query->value != '\0') {
 
-      if (strstr(kvListForQueryParameters[0].value, "=") != NULL) {
-        for (int i = 0; i < 64 && kvListForQueryParameters[i].value != NULL; i++) {
-          char* parameterPairBuffer[64] = {0};
-          split(kvListForQueryParameters[i].value, '=', parameterPairBuffer);
-          kvListForQueryParameters[i] = *kv_helper(parameterPairBuffer[0], parameterPairBuffer[1]);
-          printf("Param %d -> Key: %s | Value: %s\n", i, kvListForQueryParameters[i].key, kvListForQueryParameters[i].value);
+      split(target_parts[1], '&', raw_params);
+
+      if (strstr(raw_params[0], "=") != NULL) {
+        for (int i = 0; i < 64 && raw_params[i] != NULL; i++) {
+          char* param_parts[64] = {0};
+          split(raw_params[i], '=', param_parts);
+
+          parsed_params[i] = *kv_helper(param_parts[0], param_parts[1]);
         }
       }
     }
   }
 
   free(method);
-  free(endpoint);
+  free(request_target);
   free(protocol);
-  for (int i = 0; i < 64 && kvListForQueryParameters[i].key != NULL; i++) {
-    free(kvListForQueryParameters[i].key);
-    free(kvListForQueryParameters[i].value);
+  if (path != NULL) free(path);
+  if (raw_query != NULL) free(raw_query);
+  for (int i = 0; i < 64; i++) {
+    if (parsed_params[i].key != NULL) {
+      free(parsed_params[i].key);
+      free(parsed_params[i].value);
+    }
   }
 
   return 0;
