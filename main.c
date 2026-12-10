@@ -43,6 +43,18 @@ int main() {
   char *line_parts[64] = {0};
   split(*request_line, ' ', line_parts);
 
+  KVPair headers[64] = {0};
+
+  for (size_t i = 0; i < 64 && head[i] != NULL; i++) {
+    head[i][strcspn(head[i], "\r")] = '\0';
+    if (strstr(head[i], ": ")) {
+      char *header_parts[64] = {0};
+      split(head[i], ':', header_parts);
+      header_parts[1] += strspn(header_parts[1], " ");
+      printf("%s=%s\n", header_parts[0], header_parts[1]);
+    }
+  }
+
   line_parts[2][strcspn(line_parts[2], "\r")] = '\0'; // truncated the n'th character and the rest of the string after it
 
   KVPair *method = kv_helper("method", line_parts[0]);
@@ -86,7 +98,6 @@ int main() {
     if (raw_query->value != NULL && *raw_query->value != '\0') {
 
       split(target_parts[1], '&', raw_params);
-
 
       if (strstr(raw_params[0], "=") != NULL) {
         for (int i = 0; i < 64 && raw_params[i] != NULL; i++) {
