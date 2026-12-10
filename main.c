@@ -21,11 +21,27 @@ int main() {
   char *request_parts[64] = {0};
   split(request, '\n', request_parts);
 
-  char *head = request_parts[0];
-  printf("INFO: head: %s\n", head);
+  char *head[64] = {0};
+  char *body[64] = {0};
+
+  for (size_t i = 0; i < 64 && request_parts[i] != NULL; i++) {
+    if (strcmp(request_parts[i], "\r")){
+      head[i] = request_parts[i];
+    } else {
+      i += 1;
+      if (request_parts[i] != NULL) {
+        body[0] = request_parts[i];
+      }
+
+      break;
+    }
+  }
+
+  char *request_line[64] = {0};
+  request_line[0] = head[0];
 
   char *line_parts[64] = {0};
-  split(head, ' ', line_parts);
+  split(*request_line, ' ', line_parts);
 
   line_parts[2][strcspn(line_parts[2], "\r")] = '\0'; // truncated the n'th character and the rest of the string after it
 
@@ -45,8 +61,6 @@ int main() {
   } else {
     printf("ERR: Method is unknown\n");
   }
-
-
 
   if (strcmp(protocol->value, "HTTP/1.1") == 0) {
     printf("INFO: Protocol is HTTP/1.1\n");
