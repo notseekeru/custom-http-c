@@ -7,7 +7,7 @@
 int main() {
   char request[] =
     "POST /api/v1/users?name=alice HTTP/1.1\r\n"
-    "Host: api.example.com\r\n"
+    "Host: localhost:8080\r\n"
     "User-Agent: CustomClient/1.0\r\n"
     "Accept: application/json\r\n"
     "Content-Type: application/json; charset=utf-8\r\n"
@@ -47,9 +47,14 @@ int main() {
 
   for (size_t i = 0; i < 64 && head[i] != NULL; i++) {
     head[i][strcspn(head[i], "\r")] = '\0';
-    if (strstr(head[i], ": ")) {
-      char *header_parts[64] = {0};
-      split(head[i], ':', header_parts);
+   
+    char *header_parts[64] = {0};
+    char *value = strchr(head[i], ':');
+
+    if (value != NULL) {
+      *value = '\0';
+      header_parts[0] = head[i];
+      header_parts[1] = value + 1;
       header_parts[1] += strspn(header_parts[1], " ");
       printf("%s=%s\n", header_parts[0], header_parts[1]);
     }
