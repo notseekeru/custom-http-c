@@ -5,6 +5,8 @@
 #include "split.c"
 
 KVPair parsed_params[64] = {0};
+KVPair *path = NULL;
+KVPair *raw_query = NULL;
 
 int main() {
   char request[] =
@@ -20,9 +22,8 @@ int main() {
 
   char *line_parts[64] = {0};
   split(request, ' ', line_parts);
-  fwrite("\r\n", 1, 2, stdout);
+  printf("\r\n");
   line_parts[2][strcspn(line_parts[2], "\r\n")] = '\0'; // truncated the 8th character and the rest of the string after it
-  fwrite(request, 1, sizeof(request), stdout);
 
   KVPair *method = kv_helper("method", line_parts[0]);
   if (method == NULL) return 1;
@@ -47,25 +48,16 @@ int main() {
     printf("ERR: Protocol is unknown, only HTTP/1.1 is supported\n");
   }
 
-  KVPair *path = NULL;
-  KVPair *raw_query = NULL;
-
   if (strstr(request_target->value, "?") != NULL) {
     char *target_parts[64] = {0};
     char *raw_params[64] = {0};
 
     split(request_target->value, '?', target_parts);
 
-    KVPair *path = kv_helper("path", target_parts[0]);
+    path = kv_helper("path", target_parts[0]);
     if (path == NULL) return 1;
 
-    if (strcmp(path->value, "/index.html") == 0) {
-      printf("INFO: path is /index.html\n");
-    } else {
-      printf("ERR: path is unknown\n");
-    }
-
-    KVPair *raw_query = kv_helper("raw_query", target_parts[1]);
+    raw_query = kv_helper("raw_query", target_parts[1]);
 
     if (raw_query->value != NULL && *raw_query->value != '\0') {
 
@@ -80,6 +72,15 @@ int main() {
         }
       }
     }
+  } else {
+    path = kv_helper("path", line_parts[3]);
+    if (path == NULL) return 1;
+  }
+
+  if (strcmp(path->value, "/index.html") == 0) {
+    printf("INFO: path is /index.html\n");
+  } else {
+    printf("WARN: path is unknown\n");
   }
 
   free(method);
