@@ -36,18 +36,6 @@ sudo apt install clang clangd clang-format # alternative compiler, lsp, formatte
 sudo apt install manpages-dev manpages-posix-dev
 ```
 
-Use the provided Makefile to build the library:
-
-```sh
-make
-```
-
-Use the provided Makefile:
-
-```sh
-make
-```
-
 ### License
 
 MIT License
