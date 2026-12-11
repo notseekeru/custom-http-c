@@ -72,17 +72,11 @@ int main() {
   KVPair *protocol = kv_helper("protocol", line_parts[2]);
   if (protocol == NULL) return 1;
 
-  if (strcmp(method->value, "GET") == 0) {
-    printf("INFO: Method is GET\n");
-  } else if (strcmp(method->value, "POST") == 0) {
-    printf("INFO: Method is POST\n");
-  } else {
-    printf("ERR: Method is unknown\n");
+  if ((strcmp(method->value, "GET") != 0) && (strcmp(method->value, "POST") != 0)) {
+    printf("ERR: Method is unknown: %s\n", method->value);
   }
 
-  if (strcmp(protocol->value, "HTTP/1.1") == 0) {
-    printf("INFO: Protocol is HTTP/1.1\n");
-  } else {
+  if (strcmp(protocol->value, "HTTP/1.1") != 0) {
     printf("ERR: Protocol is unknown: %s. only HTTP/1.1 is supported\n", protocol->value);
   }
 
@@ -119,17 +113,15 @@ int main() {
     if (path == NULL) return 1;
   }
 
-  if (strcmp(path->value, "/index.html") == 0) {
-    printf("INFO: path is /index.html\n");
-  } else {
+  if (strcmp(path->value, "/index.html") != 0) {
     printf("WARN: path is unknown: %s\n", path->value);
   }
 
-  if (method != NULL) free(method);
-  if (request_target != NULL) free(request_target);
-  if (protocol != NULL) free(protocol);
-  if (path != NULL) free(path);
-  if (raw_query != NULL) free(raw_query);
+  free_kv_pair(method);
+  free_kv_pair(request_target);
+  free_kv_pair(protocol);
+  free_kv_pair(path);
+  free_kv_pair(raw_query);
   for (int i = 0; i < 64; i++) {
     if (parsed_params[i] != NULL) {
       free(parsed_params[i]->key);

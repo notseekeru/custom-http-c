@@ -26,3 +26,15 @@ KVPair *kv_helper(char *key_source, char *value_source) {
 
   return pair;
 }
+
+void free_kv_pair(KVPair *pair) {
+  if (pair != NULL) {
+    if (pair->key != NULL) {
+      free(pair->key);
+    }
+    if (pair->value != NULL) {
+      free(pair->value);
+    }
+    free(pair);
+  }
+}
