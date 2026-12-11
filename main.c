@@ -56,7 +56,6 @@ int main() {
       header_parts[0] = head[i];
       header_parts[1] = value + 1; // move past the colon address byte to get the value part of the header
       header_parts[1] += strspn(header_parts[1], " ");
-      printf("%s=%s\n", header_parts[0], header_parts[1]);
       headers[i - 1] = kv_helper(header_parts[0], header_parts[1]);
     }
   }
@@ -88,7 +87,10 @@ int main() {
     char *target_parts[64] = {0};
     char *raw_params[64] = {0};
 
-    split(request_target->value, '?', target_parts);
+    char target_copy[256];
+    strcpy(target_copy, request_target->value);
+
+    split(target_copy, '?', target_parts);
 
     path = kv_helper("path", target_parts[0]);
     if (path == NULL) return 1;
@@ -116,6 +118,27 @@ int main() {
   if (strcmp(path->value, "/index.html") != 0) {
     printf("WARN: path is unknown: %s\n", path->value);
   }
+
+  printf("\n--- REQUEST LINE & TARGET ---\n");
+  KVPair *fields[] = {method, request_target, protocol, path, raw_query};
+  for (size_t i = 0; i < 5; i++) {
+    if (fields[i] != NULL) {
+      printf("%s: %s\n", fields[i]->key, fields[i]->value);
+    }
+  }
+
+  printf("\n--- QUERY PARAMS ---\n");
+  for (size_t i = 0; i < 64 && parsed_params[i] != NULL; i++) {
+    printf("  %s: %s\n", parsed_params[i]->key, parsed_params[i]->value);
+  }
+
+  printf("\n--- HEADERS ---\n");
+  for (size_t i = 0; i < 64 && headers[i] != NULL; i++) {
+    printf("  %s: %s\n", headers[i]->key, headers[i]->value);
+  }
+
+  printf("\n--- BODY ---\n");
+  printf("%s\n", body[0] != NULL ? body[0] : "(empty)");
 
   free_kv_pair(method);
   free_kv_pair(request_target);
