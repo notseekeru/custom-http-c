@@ -1,7 +1,7 @@
 HOST = http://localhost:8080
 
 FMT = clang-format
-FMT_FLAGS = -i --style="{BasedOnStyle: LLVM, IndentWidth: 4, TabWidth: 4, UseTab: Never}"
+FMT_FLAGS = -i --style="{BasedOnStyle: LLVM, IndentWidth: 4, TabWidth: 4, UseTab: Never, ColumnLimit: 0, DeriveLineEnding: true, SortIncludes: false}"
 
 gdb:
 	mkdir -p ./bin
