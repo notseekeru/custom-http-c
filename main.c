@@ -43,20 +43,21 @@ int main() {
   char *line_parts[64] = {0};
   split(*request_line, ' ', line_parts);
 
-  KVPair headers[64] = {0};
+  KVPair *headers[64] = {0};
 
-  for (size_t i = 0; i < 64 && head[i] != NULL; i++) {
+  for (size_t i = 1; i < 64 && head[i] != NULL; i++) { // start from 1 to skip the request line
     head[i][strcspn(head[i], "\r")] = '\0';
-   
+
     char *header_parts[64] = {0};
     char *value = strchr(head[i], ':');
 
     if (value != NULL) {
-      *value = '\0';
+      *value = '\0'; // overwrite the colon with a null terminator
       header_parts[0] = head[i];
-      header_parts[1] = value + 1;
+      header_parts[1] = value + 1; // move past the colon address byte to get the value part of the header
       header_parts[1] += strspn(header_parts[1], " ");
       printf("%s=%s\n", header_parts[0], header_parts[1]);
+      headers[i - 1] = kv_helper(header_parts[0], header_parts[1]);
     }
   }
 
@@ -134,6 +135,11 @@ int main() {
       free(parsed_params[i]->key);
       free(parsed_params[i]->value);
       free(parsed_params[i]);
+    }
+    if (headers[i] != NULL) {
+      free(headers[i]->key);
+      free(headers[i]->value);
+      free(headers[i]);
     }
   }
 
