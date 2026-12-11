@@ -5,7 +5,7 @@
 #include "split.c"
 
 int main() {
-  char request[] =
+  char request[] = // rfc compliant request
     "POST /api/v1/users?name=alice HTTP/1.1\r\n"
     "Host: localhost:8080\r\n"
     "User-Agent: CustomClient/1.0\r\n"
