@@ -6,8 +6,7 @@ typedef struct {
 KVPair *kv_helper(char *key_source, char *value_source) {
   KVPair *pair = malloc(sizeof(KVPair));
 
-  if (pair == NULL)
-    return NULL;
+  if (pair == NULL) return NULL;
 
   pair->key = malloc(strlen(key_source) + 1); // +1 for null terminator
   if (pair->key == NULL) {

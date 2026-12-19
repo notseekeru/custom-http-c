@@ -60,19 +60,18 @@ int main() {
     }
   }
 
-  line_parts[2][strcspn(line_parts[2], "\r")] = '\0'; // truncated the n'th character and the rest of the string after it
+  if (line_parts[2] != NULL) {
+    line_parts[2][strcspn(line_parts[2], "\r")] = '\0'; // truncated the n'th character and the rest of the string after it
+  }
 
   KVPair *method = kv_helper("method", line_parts[0]);
-  if (method == NULL)
-    return 1;
+  if (method == NULL) return 1;
 
   KVPair *request_target = kv_helper("request_target", line_parts[1]);
-  if (request_target == NULL)
-    return 1;
+  if (request_target == NULL) return 1;
 
   KVPair *protocol = kv_helper("protocol", line_parts[2]);
-  if (protocol == NULL)
-    return 1;
+  if (protocol == NULL) return 1;
 
   if ((strcmp(method->value, "GET") != 0) && (strcmp(method->value, "POST") != 0)) {
     printf("ERR: Method is unknown: %s\n", method->value);
@@ -96,10 +95,10 @@ int main() {
     split(target_copy, '?', target_parts);
 
     path = kv_helper("path", target_parts[0]);
-    if (path == NULL)
-      return 1;
+    if (path == NULL) return 1;
 
     raw_query = kv_helper("raw_query", target_parts[1]);
+    if (raw_query == NULL) return 1;
 
     if (raw_query->value != NULL && *raw_query->value != '\0') {
 
@@ -116,30 +115,11 @@ int main() {
     }
   } else {
     path = kv_helper("path", line_parts[1]);
-    if (path == NULL)
-      return 1;
+    if (path == NULL) return 1;
   }
 
   if (strcmp(path->value, "/index.html") != 0) {
     printf("WARN: path is unknown: %s\n", path->value);
-  }
-
-  printf("\n--- REQUEST LINE & TARGET ---\n");
-  KVPair *fields[] = {method, request_target, protocol, path, raw_query};
-  for (size_t i = 0; i < 5; i++) {
-    if (fields[i] != NULL) {
-      printf("%s: %s\n", fields[i]->key, fields[i]->value);
-    }
-  }
-
-  printf("\n--- QUERY PARAMS ---\n");
-  for (size_t i = 0; i < 64 && parsed_params[i] != NULL; i++) {
-    printf("  %s: %s\n", parsed_params[i]->key, parsed_params[i]->value);
-  }
-
-  printf("\n--- HEADERS ---\n");
-  for (size_t i = 0; i < 64 && headers[i] != NULL; i++) {
-    printf("  %s: %s\n", headers[i]->key, headers[i]->value);
   }
 
   printf("\n--- BODY ---\n");
