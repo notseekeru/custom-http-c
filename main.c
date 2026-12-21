@@ -1,12 +1,13 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/types.h>
 #include "kv_helper.c"
 #include "split.c"
 
 int main() {
   char request[] = // rfc compliant request
-      "POST /api/v1/users?name=alice HTTP/1.1\r\n"
+      "GET /api/v1/users?name=alice HTTP/1.1\r\n"
       "Host: localhost:8080\r\n"
       "User-Agent: CustomClient/1.0\r\n"
       "Accept: application/json\r\n"
@@ -14,7 +15,7 @@ int main() {
       "Content-Length: 46\r\n"
       "Connection: close\r\n"
       "\r\n"
-      "{\"username\":\"jdoe\",\"email\":\"jdoe@example.com\"}";
+      "{\"username\":\"jdoe\",\"email\":\"johndoe@example.com\"}";
 
   printf("\r\n");
 
@@ -22,7 +23,7 @@ int main() {
   split(request, '\n', request_parts);
 
   char *head[64] = {0};
-  char *body[64] = {0};
+  char *raw_body[64] = {0};
 
   for (size_t i = 0; i < 64 && request_parts[i] != NULL; i++) {
     if (strcmp(request_parts[i], "\r")) {
@@ -30,7 +31,7 @@ int main() {
     } else {
       i += 1;
       if (request_parts[i] != NULL) {
-        body[0] = request_parts[i];
+        raw_body[0] = request_parts[i];
       }
 
       break;
@@ -122,8 +123,32 @@ int main() {
     printf("WARN: path is unknown: %s\n", path->value);
   }
 
-  printf("\n--- BODY ---\n");
-  printf("%s\n", body[0] != NULL ? body[0] : "(empty)");
+  KVPair *body = kv_helper("body", raw_body[0]);
+
+  char filebuf[64] = {"file.txt"};
+
+  if (strcmp(method->value, "POST") == 0) {
+    FILE *file = fopen(filebuf, "w");
+
+    if (file == NULL) {
+      printf("ERR: Couldn't open file\n");
+    }
+
+    fprintf(file, body->value);
+
+    fclose(file);
+  } else if (strcmp(method->value, "GET") == 0) {
+    FILE *file = fopen(filebuf, "r");
+    char buffer[256];
+
+    if (file != NULL) { 
+      size_t bytes = fread(buffer, 1, sizeof(buffer) - 1, file);
+      buffer[bytes] = '\0';
+
+      printf("INF: %s", buffer);
+      fclose(file);
+    }
+  }
 
   free_kv_pair(method);
   free_kv_pair(request_target);
