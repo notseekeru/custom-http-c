@@ -7,7 +7,7 @@
 
 int main() {
   char request[] = // rfc compliant request
-      "GET /api/v1/users?name=alice HTTP/1.1\r\n"
+      "GET /file.json HTTP/1.1\r\n"
       "Host: localhost:8080\r\n"
       "User-Agent: CustomClient/1.0\r\n"
       "Accept: application/json\r\n"
@@ -125,7 +125,8 @@ int main() {
 
   KVPair *body = kv_helper("body", raw_body[0]);
 
-  char filebuf[64] = {"file.txt"};
+  char filebuf[1024];
+  snprintf(filebuf, sizeof(filebuf), "app/%s", path->value);
 
   if (strcmp(method->value, "GET") == 0) {
     FILE *file = fopen(filebuf, "r");
@@ -155,6 +156,7 @@ int main() {
     }
   }
 
+  free_kv_pair(body);
   free_kv_pair(method);
   free_kv_pair(request_target);
   free_kv_pair(protocol);
