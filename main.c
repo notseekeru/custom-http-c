@@ -1,3 +1,5 @@
+#include <fcntl.h>
+#include <unistd.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -7,7 +9,7 @@
 
 int main() {
   char request[] = // rfc compliant request
-      "GET /file.json HTTP/1.1\r\n"
+      "POST /file.json HTTP/1.1\r\n"
       "Host: localhost:8080\r\n"
       "User-Agent: CustomClient/1.0\r\n"
       "Accept: application/json\r\n"
@@ -119,40 +121,47 @@ int main() {
     if (path == NULL) return 1;
   }
 
-  if (strcmp(path->value, "/index.html") != 0) {
+  if (strncmp(path->value, "/", 1) != 0) {
     printf("WARN: path is unknown: %s\n", path->value);
   }
 
   KVPair *body = kv_helper("body", raw_body[0]);
 
-  char filebuf[1024];
-  snprintf(filebuf, sizeof(filebuf), "app/%s", path->value);
+  char filename[1024];
+  snprintf(filename, sizeof(filename), "app/%s", path->value);
 
   if (strcmp(method->value, "GET") == 0) {
-    FILE *file = fopen(filebuf, "r");
-    char buffer[256];
+    int fd = open(filename, O_RDONLY, 0644);
 
-    if (file == NULL) {
+    if (fd == -1) {
       perror("ERR: couldn't open file");
     }
 
-    if (file != NULL) {
-      size_t bytes = fread(buffer, 1, sizeof(buffer) - 1, file);
-      buffer[bytes] = '\0';
-      printf("INF: %s", buffer);
-      fclose(file);
+    char buffer[256];
+    if (fd != -1) {
+      ssize_t bytes_read = read(fd, buffer, sizeof(buffer) - 1);
+
+      if (bytes_read == -1) {
+        perror("ERR: read");
+      }
+      if (bytes_read != -1) {
+        buffer[bytes_read] = '\0';
+        write(STDOUT_FILENO, buffer, bytes_read);
+      }
+
+      close(fd);
     }
 
   } else if (strcmp(method->value, "POST") == 0) {
-    FILE *file = fopen(filebuf, "w");
+    int fd = open(filename, O_WRONLY | O_CREAT | O_TRUNC, 0644);
 
-    if (file == NULL) {
+    if (fd == -1) {
       perror("ERR: couldn't open file");
     }
 
-    if (file != NULL) {
-      fprintf(file, body->value);
-      fclose(file);
+    if (fd != -1) {
+      write(fd, body->value, strlen(body->value));
+      close(fd);
     }
   }
 
