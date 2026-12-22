@@ -138,7 +138,7 @@ int main() {
       perror("ERR: couldn't open file");
     }
 
-    char buffer[256];
+    char buffer[4096];
     if (fd != -1) {
       ssize_t bytes_read = read(fd, buffer, sizeof(buffer) - 1);
 
