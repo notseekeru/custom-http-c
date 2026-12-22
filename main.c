@@ -126,6 +126,7 @@ int main() {
   }
 
   KVPair *body = kv_helper("body", raw_body[0]);
+  if (body == NULL) return 1;
 
   char filename[1024];
   snprintf(filename, sizeof(filename), "app/%s", path->value);
