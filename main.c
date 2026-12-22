@@ -75,11 +75,11 @@ int main() {
   if (protocol == NULL) return 1;
 
   if ((strcmp(method->value, "GET") != 0) && (strcmp(method->value, "POST") != 0)) {
-    printf("ERR: Method is unknown: %s\n", method->value);
+    fprintf(stderr, "ERR: Method is unknown: %s\n", method->value);
   }
 
   if (strcmp(protocol->value, "HTTP/1.1") != 0) {
-    printf("ERR: Protocol is unknown: %s. only HTTP/1.1 is supported\n", protocol->value);
+    fprintf(stderr, "ERR: Protocol is unknown: %s. only HTTP/1.1 is supported\n", protocol->value);
   }
 
   KVPair *parsed_params[64] = {0};
@@ -127,25 +127,30 @@ int main() {
 
   char filebuf[64] = {"file.txt"};
 
-  if (strcmp(method->value, "POST") == 0) {
-    FILE *file = fopen(filebuf, "w");
-
-    if (file == NULL) {
-      printf("ERR: Couldn't open file\n");
-    }
-
-    fprintf(file, body->value);
-
-    fclose(file);
-  } else if (strcmp(method->value, "GET") == 0) {
+  if (strcmp(method->value, "GET") == 0) {
     FILE *file = fopen(filebuf, "r");
     char buffer[256];
 
-    if (file != NULL) { 
+    if (file == NULL) {
+      perror("ERR: couldn't open file");
+    }
+
+    if (file != NULL) {
       size_t bytes = fread(buffer, 1, sizeof(buffer) - 1, file);
       buffer[bytes] = '\0';
-
       printf("INF: %s", buffer);
+      fclose(file);
+    }
+
+  } else if (strcmp(method->value, "POST") == 0) {
+    FILE *file = fopen(filebuf, "w");
+
+    if (file == NULL) {
+      perror("ERR: couldn't open file");
+    }
+
+    if (file != NULL) {
+      fprintf(file, body->value);
       fclose(file);
     }
   }
