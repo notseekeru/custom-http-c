@@ -9,7 +9,7 @@
 
 int main() {
   char request[] = // rfc compliant request
-      "POST /file.json HTTP/1.1\r\n"
+      "GET /file.json HTTP/1.1\r\n"
       "Host: localhost:8080\r\n"
       "User-Agent: CustomClient/1.0\r\n"
       "Accept: application/json\r\n"
@@ -138,18 +138,19 @@ int main() {
       perror("ERR: couldn't open file");
     }
 
-    char buffer[4096];
     if (fd != -1) {
-      ssize_t bytes_read = read(fd, buffer, sizeof(buffer) - 1);
+      char buffer[4096];
+      ssize_t bytes_read;
+
+      while ((bytes_read = read(fd, buffer, sizeof(buffer))) > 0) {
+        write(STDOUT_FILENO, buffer, bytes_read);
+      }
 
       if (bytes_read == -1) {
         perror("ERR: read");
       }
-      if (bytes_read != -1) {
-        buffer[bytes_read] = '\0';
-        write(STDOUT_FILENO, buffer, bytes_read);
-      }
 
+      write(STDOUT_FILENO, "\n", 1);
       close(fd);
     }
 
