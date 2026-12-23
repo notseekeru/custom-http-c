@@ -4,8 +4,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/types.h>
-#include "kv_helper.c"
-#include "split.c"
+#include "hashmap.h"
+#include "split.h"
 
 int main() {
   char request[] = // rfc compliant request
@@ -46,7 +46,7 @@ int main() {
   char *line_parts[64] = {0};
   split(*request_line, ' ', line_parts);
 
-  KVPair *headers[64] = {0};
+  HashMapPair *headers[64] = {0};
 
   for (size_t i = 1; i < 64 && head[i] != NULL; i++) { // start from 1 to skip the request line
     head[i][strcspn(head[i], "\r")] = '\0';
@@ -59,7 +59,7 @@ int main() {
       header_parts[0] = head[i];
       header_parts[1] = value + 1; // move past the colon address byte to get the value part of the header
       header_parts[1] += strspn(header_parts[1], " ");
-      headers[i - 1] = kv_helper(header_parts[0], header_parts[1]);
+      headers[i - 1] = hashmap_pair_create(header_parts[0], header_parts[1]);
     }
   }
 
@@ -67,13 +67,13 @@ int main() {
     line_parts[2][strcspn(line_parts[2], "\r")] = '\0'; // truncated the n'th character and the rest of the string after it
   }
 
-  KVPair *method = kv_helper("method", line_parts[0]);
+  HashMapPair *method = hashmap_pair_create("method", line_parts[0]);
   if (method == NULL) return 1;
 
-  KVPair *request_target = kv_helper("request_target", line_parts[1]);
+  HashMapPair *request_target = hashmap_pair_create("request_target", line_parts[1]);
   if (request_target == NULL) return 1;
 
-  KVPair *protocol = kv_helper("protocol", line_parts[2]);
+  HashMapPair *protocol = hashmap_pair_create("protocol", line_parts[2]);
   if (protocol == NULL) return 1;
 
   if ((strcmp(method->value, "GET") != 0) && (strcmp(method->value, "POST") != 0)) {
@@ -84,9 +84,9 @@ int main() {
     fprintf(stderr, "ERR: Protocol is unknown: %s. only HTTP/1.1 is supported\n", protocol->value);
   }
 
-  KVPair *parsed_params[64] = {0};
-  KVPair *path = NULL;
-  KVPair *raw_query = NULL;
+  HashMapPair *parsed_params[64] = {0};
+  HashMapPair *path = NULL;
+  HashMapPair *raw_query = NULL;
 
   if (strstr(request_target->value, "?") != NULL) {
     char *target_parts[64] = {0};
@@ -97,10 +97,10 @@ int main() {
 
     split(target_copy, '?', target_parts);
 
-    path = kv_helper("path", target_parts[0]);
+    path = hashmap_pair_create("path", target_parts[0]);
     if (path == NULL) return 1;
 
-    raw_query = kv_helper("raw_query", target_parts[1]);
+    raw_query = hashmap_pair_create("raw_query", target_parts[1]);
     if (raw_query == NULL) return 1;
 
     if (raw_query->value != NULL && *raw_query->value != '\0') {
@@ -112,12 +112,12 @@ int main() {
           char *param_parts[64] = {0};
           split(raw_params[i], '=', param_parts);
 
-          parsed_params[i] = kv_helper(param_parts[0], param_parts[1]);
+          parsed_params[i] = hashmap_pair_create(param_parts[0], param_parts[1]);
         }
       }
     }
   } else {
-    path = kv_helper("path", line_parts[1]);
+    path = hashmap_pair_create("path", line_parts[1]);
     if (path == NULL) return 1;
   }
 
@@ -125,7 +125,7 @@ int main() {
     printf("WARN: path is unknown: %s\n", path->value);
   }
 
-  KVPair *body = kv_helper("body", raw_body[0]);
+  HashMapPair *body = hashmap_pair_create("body", raw_body[0]);
   if (body == NULL) return 1;
 
   char filename[1024];
@@ -167,12 +167,12 @@ int main() {
     }
   }
 
-  free_kv_pair(body);
-  free_kv_pair(method);
-  free_kv_pair(request_target);
-  free_kv_pair(protocol);
-  free_kv_pair(path);
-  free_kv_pair(raw_query);
+  hashmap_pair_free(body);
+  hashmap_pair_free(method);
+  hashmap_pair_free(request_target);
+  hashmap_pair_free(protocol);
+  hashmap_pair_free(path);
+  hashmap_pair_free(raw_query);
   for (int i = 0; i < 64; i++) {
     if (parsed_params[i] != NULL) {
       free(parsed_params[i]->key);

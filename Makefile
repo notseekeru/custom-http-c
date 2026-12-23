@@ -5,7 +5,7 @@ FMT_FLAGS = -i
 
 gdb:
 	mkdir -p ./bin
-	cc -Wall -Wextra -Wshadow -g -O0 -o ./bin/main main.c
+	cc -Wall -Wextra -Wshadow -g -O0 -o ./bin/main *.c
 	gdb ./bin/main
 
 format:
@@ -13,7 +13,7 @@ format:
 
 all:
 	mkdir -p ./bin
-	cc -Wall -Wextra -Wshadow -o ./bin/main main.c
+	cc -Wall -Wextra -Wshadow -o ./bin/main *.c
 
 run: all
 	./bin/main

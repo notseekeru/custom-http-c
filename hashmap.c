@@ -1,10 +1,10 @@
-typedef struct {
-  char *key;
-  char *value;
-} KVPair;
+#include "hashmap.h"
 
-KVPair *kv_helper(char *key_source, char *value_source) {
-  KVPair *pair = malloc(sizeof(KVPair));
+#include <stdlib.h>
+#include <string.h>
+
+HashMapPair *hashmap_pair_create(char *key_source, char *value_source) {
+  HashMapPair *pair = malloc(sizeof(HashMapPair));
 
   if (pair == NULL) return NULL;
 
@@ -27,7 +27,7 @@ KVPair *kv_helper(char *key_source, char *value_source) {
   return pair;
 }
 
-void free_kv_pair(KVPair *pair) {
+void hashmap_pair_free(HashMapPair *pair) {
   if (pair != NULL) {
     if (pair->key != NULL) {
       free(pair->key);
