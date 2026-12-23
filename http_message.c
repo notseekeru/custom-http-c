@@ -12,7 +12,7 @@ void message(char *code, char *phrase, char *body, int close_conn) {
   printf(
       "HTTP/1.1 %s %s\r\n"
       "Date: %s\r\n"
-      "Server: C NixOS TCP/HTTP Engine\r\n"
+      "Server: C TCP/HTTP-1.1 Engine\r\n"
       "Content-Length: %zu\r\n"
       "Content-Type: text/plain\r\n"
       "Connection: %s\r\n"
