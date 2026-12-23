@@ -41,11 +41,8 @@ int main() {
     }
   }
 
-  char *request_line[64] = {0};
-  request_line[0] = head[0];
-
   char *line_parts[64] = {0};
-  split(*request_line, ' ', line_parts);
+  split(head[0], ' ', line_parts);
 
   if (line_parts[2] != NULL) {
     line_parts[2][strcspn(line_parts[2], "\r")] = '\0'; // truncated the n'th character and the rest of the string after it
