@@ -6,6 +6,7 @@
 #include <sys/types.h>
 #include "hashmap.h"
 #include "split.h"
+#include "http_message.h"
 
 int main() {
   char request[] = // rfc compliant request
@@ -136,34 +137,34 @@ int main() {
 
     if (fd == -1) {
       perror("ERR: couldn't open file");
+      message("404", "Not Found", "couldn't open file");
     }
 
     if (fd != -1) {
-      char buffer[4096];
-      ssize_t bytes_read;
-
-      while ((bytes_read = read(fd, buffer, sizeof(buffer))) > 0) {
-        write(STDOUT_FILENO, buffer, bytes_read);
-      }
+      char buffer[4096] = {0};
+      ssize_t bytes_read = read(fd, buffer, sizeof(buffer) - 1);
 
       if (bytes_read == -1) {
         perror("ERR: read");
+        message("500", "Internal Server Error", "read error");
+      } else {
+        message("200", "OK", buffer);
       }
 
-      write(STDOUT_FILENO, "\n", 1);
       close(fd);
     }
-
   } else if (strcmp(method->value, "POST") == 0) {
     int fd = open(filename, O_WRONLY | O_CREAT | O_TRUNC, 0644);
 
     if (fd == -1) {
       perror("ERR: couldn't open file");
+      message("500", "Internal Server Error", "couldn't open file");
     }
 
     if (fd != -1) {
       write(fd, body->value, strlen(body->value));
       close(fd);
+      message("201", "Created", NULL);
     }
   }
 
