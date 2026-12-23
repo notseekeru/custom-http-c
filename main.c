@@ -77,14 +77,6 @@ int main() {
   HashMapPair *protocol = hashmap_pair_create("protocol", line_parts[2]);
   if (protocol == NULL) return 1;
 
-  if ((strcmp(method->value, "GET") != 0) && (strcmp(method->value, "POST") != 0)) {
-    fprintf(stderr, "ERR: Method is unknown: %s\n", method->value);
-  }
-
-  if (strcmp(protocol->value, "HTTP/1.1") != 0) {
-    fprintf(stderr, "ERR: Protocol is unknown: %s. only HTTP/1.1 is supported\n", protocol->value);
-  }
-
   HashMapPair *parsed_params[64] = {0};
   HashMapPair *path = NULL;
   HashMapPair *raw_query = NULL;
@@ -122,16 +114,32 @@ int main() {
     if (path == NULL) return 1;
   }
 
-  if (strncmp(path->value, "/", 1) != 0) {
-    printf("WARN: path is unknown: %s\n", path->value);
-  }
-
   HashMapPair *body = hashmap_pair_create("body", raw_body[0]);
   if (body == NULL) return 1;
 
   char filename[1024];
   snprintf(filename, sizeof(filename), "app/%s", path->value);
 
+  // validate
+  if ((strcmp(method->value, "GET") != 0) && (strcmp(method->value, "POST") != 0)) {
+    fprintf(stderr, "ERR: Method is unknown: %s\n", method->value);
+    message("405", "Method Not Allowed", "Method is unknown");
+    goto cleanup;
+  }
+
+  if (strcmp(protocol->value, "HTTP/1.1") != 0) {
+    fprintf(stderr, "ERR: Protocol is unknown: %s. only HTTP/1.1 is supported\n", protocol->value);
+    message("505", "HTTP Version Not Supported", "Only HTTP/1.1 is supported");
+    goto cleanup;
+  }
+
+  if (strncmp(path->value, "/", 1) != 0) {
+    printf("WARN: path is unknown: %s\n", path->value);
+    message("400", "Bad Request", "Path is unknown");
+    goto cleanup;
+  }
+
+  // routing
   if (strcmp(method->value, "GET") == 0) {
     int fd = open(filename, O_RDONLY, 0644);
 
@@ -153,6 +161,7 @@ int main() {
 
       close(fd);
     }
+
   } else if (strcmp(method->value, "POST") == 0) {
     int fd = open(filename, O_WRONLY | O_CREAT | O_TRUNC, 0644);
 
@@ -168,6 +177,7 @@ int main() {
     }
   }
 
+cleanup:
   hashmap_pair_free(body);
   hashmap_pair_free(method);
   hashmap_pair_free(request_target);
