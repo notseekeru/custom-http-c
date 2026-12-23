@@ -25,6 +25,7 @@ int main() {
   char *request_parts[64] = {0};
   split(request, '\n', request_parts);
 
+  // request line
   char *head[64] = {0};
   char *raw_body[64] = {0};
 
@@ -57,6 +58,9 @@ int main() {
   HashMapPair *protocol = hashmap_pair_create("protocol", line_parts[2]);
   if (protocol == NULL) return 1;
 
+  HashMapPair *body = hashmap_pair_create("body", raw_body[0]);
+  if (body == NULL) return 1;
+
   HashMapPair *headers[64] = {0};
 
   // headers
@@ -82,6 +86,7 @@ int main() {
   HashMapPair *path = NULL;
   HashMapPair *raw_query = NULL;
 
+  // query params
   if (strstr(request_target->value, "?") != NULL) {
     char *target_parts[64] = {0};
     char *raw_params[64] = {0};
@@ -115,12 +120,6 @@ int main() {
     if (path == NULL) return 1;
   }
 
-  HashMapPair *body = hashmap_pair_create("body", raw_body[0]);
-  if (body == NULL) return 1;
-
-  char filename[1024];
-  snprintf(filename, sizeof(filename), "app/%s", path->value);
-
   // validate
   if ((strcmp(method->value, "GET") != 0) && (strcmp(method->value, "POST") != 0)) {
     fprintf(stderr, "ERR: Method is unknown: %s\n", method->value);
@@ -148,6 +147,9 @@ int main() {
   }
 
   // routing
+  char filename[1024];
+  snprintf(filename, sizeof(filename), "app/%s", path->value);
+
   if (strcmp(method->value, "GET") == 0) {
     int fd = open(filename, O_RDONLY, 0644);
 
