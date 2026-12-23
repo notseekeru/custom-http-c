@@ -139,6 +139,13 @@ int main() {
     goto cleanup;
   }
 
+  char *content_length = get_header(headers, "Content-Length");
+  if (content_length != NULL && strtoul(content_length, NULL, 10) != strlen(body->value)) {
+    printf("ERR: Client Content length not matched\n");
+    message("400", "Bad Request", "Client Content length not matched");
+    goto cleanup;
+  }
+
   // routing
   if (strcmp(method->value, "GET") == 0) {
     int fd = open(filename, O_RDONLY, 0644);
