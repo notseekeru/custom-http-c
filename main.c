@@ -131,7 +131,7 @@ int main() {
   }
 
   char *content_length = get_header(headers, "Content-Length");
-  if (content_length != NULL && atoi(content_length) != strlen(body->value)) {
+  if (content_length != NULL && strtoul(content_length, NULL, 10) != strlen(body->value)) {
     printf("ERR: Client Content length not matched\n");
     message("400", "Bad Request", "Client Content length not matched", 1);
     goto cleanup;
