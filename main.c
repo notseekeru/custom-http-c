@@ -1,10 +1,10 @@
-#include <fcntl.h>
 #include <unistd.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/types.h>
 #include "hashmap.h"
+#include "routing.h"
 #include "split.h"
 #include "http_message.h"
 
@@ -147,45 +147,7 @@ int main() {
   }
 
   // routing
-  char filename[1024];
-  snprintf(filename, sizeof(filename), "app/%s", path->value);
-
-  if (strcmp(method->value, "GET") == 0) {
-    int fd = open(filename, O_RDONLY, 0644);
-
-    if (fd == -1) {
-      perror("ERR: couldn't open file");
-      message("404", "Not Found", "couldn't open file", close_conn);
-    }
-
-    if (fd != -1) {
-      char buffer[4096] = {0};
-      ssize_t bytes_read = read(fd, buffer, sizeof(buffer) - 1);
-
-      if (bytes_read == -1) {
-        perror("ERR: read");
-        message("500", "Internal Server Error", "read error", 1);
-      } else {
-        message("200", "OK", buffer, close_conn);
-      }
-
-      close(fd);
-    }
-
-  } else if (strcmp(method->value, "POST") == 0) {
-    int fd = open(filename, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-
-    if (fd == -1) {
-      perror("ERR: couldn't open file");
-      message("500", "Internal Server Error", "couldn't open file", 1);
-    }
-
-    if (fd != -1) {
-      write(fd, body->value, strlen(body->value));
-      close(fd);
-      message("201", "Created", NULL, close_conn);
-    }
-  }
+  handle_route(method->value, path->value, body->value, close_conn);
 
 cleanup:
   hashmap_pair_free(body);
