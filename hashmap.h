@@ -2,8 +2,8 @@
 #define HASHMAP_H
 
 typedef struct {
-    char *key;
-    char *value;
+  char *key;
+  char *value;
 } HashMapPair;
 
 HashMapPair *hashmap_pair_create(char *key_source, char *value_source);

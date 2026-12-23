@@ -23,6 +23,5 @@ void message(char *code, char *phrase, char *body) {
       date,
       body ? strlen(body) + 1 : (size_t)0,
       body ? body : "",
-      body ? "\n" : ""
-  );
+      body ? "\n" : "");
 }
