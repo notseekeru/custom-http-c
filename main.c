@@ -47,8 +47,22 @@ int main() {
   char *line_parts[64] = {0};
   split(*request_line, ' ', line_parts);
 
+  if (line_parts[2] != NULL) {
+    line_parts[2][strcspn(line_parts[2], "\r")] = '\0'; // truncated the n'th character and the rest of the string after it
+  }
+
+  HashMapPair *method = hashmap_pair_create("method", line_parts[0]);
+  if (method == NULL) return 1;
+
+  HashMapPair *request_target = hashmap_pair_create("request_target", line_parts[1]);
+  if (request_target == NULL) return 1;
+
+  HashMapPair *protocol = hashmap_pair_create("protocol", line_parts[2]);
+  if (protocol == NULL) return 1;
+
   HashMapPair *headers[64] = {0};
 
+  // headers
   for (size_t i = 1; i < 64 && head[i] != NULL; i++) { // start from 1 to skip the request line
     head[i][strcspn(head[i], "\r")] = '\0';
 
@@ -64,18 +78,8 @@ int main() {
     }
   }
 
-  if (line_parts[2] != NULL) {
-    line_parts[2][strcspn(line_parts[2], "\r")] = '\0'; // truncated the n'th character and the rest of the string after it
-  }
-
-  HashMapPair *method = hashmap_pair_create("method", line_parts[0]);
-  if (method == NULL) return 1;
-
-  HashMapPair *request_target = hashmap_pair_create("request_target", line_parts[1]);
-  if (request_target == NULL) return 1;
-
-  HashMapPair *protocol = hashmap_pair_create("protocol", line_parts[2]);
-  if (protocol == NULL) return 1;
+  char *conn_header = get_header(headers, "Connection");
+  int close_conn = (conn_header != NULL && strcmp(conn_header, "close") == 0);
 
   HashMapPair *parsed_params[64] = {0};
   HashMapPair *path = NULL;
@@ -123,26 +127,26 @@ int main() {
   // validate
   if ((strcmp(method->value, "GET") != 0) && (strcmp(method->value, "POST") != 0)) {
     fprintf(stderr, "ERR: Method is unknown: %s\n", method->value);
-    message("405", "Method Not Allowed", "Method is unknown");
+    message("405", "Method Not Allowed", "Method is unknown", 1);
     goto cleanup;
   }
 
   if (strcmp(protocol->value, "HTTP/1.1") != 0) {
     fprintf(stderr, "ERR: Protocol is unknown: %s. only HTTP/1.1 is supported\n", protocol->value);
-    message("505", "HTTP Version Not Supported", "Only HTTP/1.1 is supported");
+    message("505", "HTTP Version Not Supported", "Only HTTP/1.1 is supported", 1);
     goto cleanup;
   }
 
   if (strncmp(path->value, "/", 1) != 0) {
     printf("WARN: path is unknown: %s\n", path->value);
-    message("400", "Bad Request", "Path is unknown");
+    message("400", "Bad Request", "Path is unknown", 1);
     goto cleanup;
   }
 
   char *content_length = get_header(headers, "Content-Length");
   if (content_length != NULL && strtoul(content_length, NULL, 10) != strlen(body->value)) {
     printf("ERR: Client Content length not matched\n");
-    message("400", "Bad Request", "Client Content length not matched");
+    message("400", "Bad Request", "Client Content length not matched", 1);
     goto cleanup;
   }
 
@@ -152,7 +156,7 @@ int main() {
 
     if (fd == -1) {
       perror("ERR: couldn't open file");
-      message("404", "Not Found", "couldn't open file");
+      message("404", "Not Found", "couldn't open file", close_conn);
     }
 
     if (fd != -1) {
@@ -161,9 +165,9 @@ int main() {
 
       if (bytes_read == -1) {
         perror("ERR: read");
-        message("500", "Internal Server Error", "read error");
+        message("500", "Internal Server Error", "read error", 1);
       } else {
-        message("200", "OK", buffer);
+        message("200", "OK", buffer, close_conn);
       }
 
       close(fd);
@@ -174,13 +178,13 @@ int main() {
 
     if (fd == -1) {
       perror("ERR: couldn't open file");
-      message("500", "Internal Server Error", "couldn't open file");
+      message("500", "Internal Server Error", "couldn't open file", 1);
     }
 
     if (fd != -1) {
       write(fd, body->value, strlen(body->value));
       close(fd);
-      message("201", "Created", NULL);
+      message("201", "Created", NULL, close_conn);
     }
   }
 
