@@ -22,25 +22,16 @@ int main() {
 
   printf("\r\n");
 
-  char *request_parts[64] = {0};
-  split(request, '\n', request_parts);
+  char *body_start = strstr(request, "\r\n\r\n");
+  char *raw_body = NULL;
 
-  // request line
-  char *head[64] = {0};
-  char *raw_body[64] = {0};
-
-  for (size_t i = 0; i < 64 && request_parts[i] != NULL; i++) {
-    if (strcmp(request_parts[i], "\r")) {
-      head[i] = request_parts[i];
-    } else {
-      i += 1;
-      if (request_parts[i] != NULL) {
-        raw_body[0] = request_parts[i];
-      }
-
-      break;
-    }
+  if (body_start != NULL) {
+    *body_start = '\0';
+    raw_body = body_start + 4;
   }
+
+  char *head[64] = {0};
+  split(request, '\n', head);
 
   char *line_parts[64] = {0};
   split(head[0], ' ', line_parts);
@@ -58,7 +49,7 @@ int main() {
   HashMapPair *protocol = hashmap_pair_create("protocol", line_parts[2]);
   if (protocol == NULL) return 1;
 
-  HashMapPair *body = hashmap_pair_create("body", raw_body[0]);
+  HashMapPair *body = hashmap_pair_create("body", raw_body);
   if (body == NULL) return 1;
 
   HashMapPair *headers[64] = {0};
@@ -140,7 +131,7 @@ int main() {
   }
 
   char *content_length = get_header(headers, "Content-Length");
-  if (content_length != NULL && strtoul(content_length, NULL, 10) != strlen(body->value)) {
+  if (content_length != NULL && atoi(content_length) != strlen(body->value)) {
     printf("ERR: Client Content length not matched\n");
     message("400", "Bad Request", "Client Content length not matched", 1);
     goto cleanup;
