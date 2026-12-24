@@ -3,7 +3,7 @@
 #include <string.h>
 #include <time.h>
 
-void message(char *code, char *phrase, char *mime, char *body, int is_close_conn) {
+void message(HttpResponse res) {
   char date[64];
   time_t t = time(NULL);
 
@@ -19,13 +19,13 @@ void message(char *code, char *phrase, char *mime, char *body, int is_close_conn
       "Connection: %s\r\n"
       "\r\n"
       "%s%s",
-      code,
-      phrase,
+      res.code,
+      res.phrase,
       date,
-      strcmp(code, "405") == 0 ? "Allow: GET, POST\r\n" : "",
-      body ? strlen(body) + 1 : (size_t)0,
-      mime ? mime : "text/plain",
-      is_close_conn ? "close" : "keep-alive",
-      body ? body : "",
-      body ? "\n" : "");
+      (!strcmp(res.code, "405") || !strcmp(res.code, "204")) ? "Allow: GET, POST, HEAD, OPTIONS\r\n" : "",
+      res.body ? strlen(res.body) + 1 : (size_t)0,
+      res.mime ? res.mime : "text/plain",
+      res.close_conn ? "close" : "keep-alive",
+      (res.body && !res.head_only) ? res.body : "",
+      (res.body && !res.head_only) ? "\n" : "");
 }

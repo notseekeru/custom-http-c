@@ -125,30 +125,30 @@ int main() {
   if ((strcmp(method->value, "GET") != 0) && (strcmp(method->value, "POST") != 0)) {
     for (int i = 0; not_implemented_methods[i] != NULL; i++) {
       if (!strcmp(method->value, not_implemented_methods[i])) { // if it found it
-        message("405", "Method Not Allowed", NULL, NULL, 1);
+        send_msg(.code = "405", .phrase = "Method Not Allowed", .close_conn = 1);
         goto cleanup;
       }
     }
-    message("501", "Not Implemented", NULL, "Method is not implemented", 1);
+    send_msg(.code = "501", .phrase = "Not Implemented", .body = "Method is not implemented", .close_conn = 1);
     goto cleanup;
   }
 
   if (strcmp(protocol->value, "HTTP/1.1") != 0) {
     fprintf(stderr, "ERR: Protocol is unknown: %s. only HTTP/1.1 is supported\n", protocol->value);
-    message("505", "HTTP Version Not Supported", NULL, "Only HTTP/1.1 is supported", 1);
+    send_msg(.code = "505", .phrase = "HTTP Version Not Supported", .body = "Only HTTP/1.1 is supported", .close_conn = 1);
     goto cleanup;
   }
 
   if (strncmp(path->value, "/", 1) != 0) {
     printf("WARN: path is unknown: %s\n", path->value);
-    message("400", "Bad Request", NULL, "Path is unknown", 1);
+    send_msg(.code = "400", .phrase = "Bad Request", .body = "Path is unknown", .close_conn = 1);
     goto cleanup;
   }
 
   char *content_length = get_header(headers, "Content-Length");
   if (content_length != NULL && strtoul(content_length, NULL, 10) != strlen(body->value)) {
     printf("ERR: Client Content length not matched\n");
-    message("400", "Bad Request", NULL, "Client Content length not matched", 1);
+    send_msg(.code = "400", .phrase = "Bad Request", .body = "Client Content length not matched", .close_conn = 1);
     goto cleanup;
   }
 

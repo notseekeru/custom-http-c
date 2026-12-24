@@ -1,6 +1,17 @@
 #ifndef HTTP_MESSAGE_H
 #define HTTP_MESSAGE_H
 
-void message(char *code, char *phrase, char *mime, char *body, int is_close_conn);
+typedef struct {
+  const char *code;
+  const char *phrase;
+  const char *mime;
+  const char *body;
+  int close_conn;
+  int head_only;
+} HttpResponse;
+
+void message(HttpResponse res);
+
+#define send_msg(...) message((HttpResponse){ __VA_ARGS__ })
 
 #endif
