@@ -3,6 +3,14 @@ HOST = http://localhost:8080
 FMT = clang-format
 FMT_FLAGS = -i
 
+combine:
+	rm -f combined_files.txt
+	@for file in $(wildcard *.c *.h); do \
+		echo "=== $$file ===" >> combined_files.txt; \
+		cat "$$file" >> combined_files.txt; \
+		echo "" >> combined_files.txt; \
+	done
+
 gdb:
 	mkdir -p ./bin
 	cc -Wall -Wextra -Wshadow -g -O0 -o ./bin/main *.c
