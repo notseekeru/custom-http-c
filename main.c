@@ -10,7 +10,7 @@
 
 int main() {
   char request[] = // rfc compliant request
-      "GET /file.json HTTP/1.1\r\n"
+      "HEAD /file.json HTTP/1.1\r\n"
       "Host: localhost:8080\r\n"
       "User-Agent: CustomClient/1.0\r\n"
       "Accept: application/json\r\n"
@@ -113,7 +113,6 @@ int main() {
 
   // validate
   char *not_implemented_methods[] = {
-      "HEAD",
       "PUT",
       "DELETE",
       "CONNECT",
@@ -122,7 +121,7 @@ int main() {
       "PATCH",
       NULL};
 
-  if ((strcmp(method->value, "GET") != 0) && (strcmp(method->value, "POST") != 0)) {
+  if ((strcmp(method->value, "GET") != 0) && (strcmp(method->value, "POST") != 0) && (strcmp(method->value, "HEAD") != 0)) {
     for (int i = 0; not_implemented_methods[i] != NULL; i++) {
       if (!strcmp(method->value, not_implemented_methods[i])) { // if it found it
         send_msg(.code = "405", .phrase = "Method Not Allowed", .close_conn = 1);

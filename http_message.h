@@ -12,6 +12,6 @@ typedef struct {
 
 void message(HttpResponse res);
 
-#define send_msg(...) message((HttpResponse){ __VA_ARGS__ })
+#define send_msg(...) message((HttpResponse){__VA_ARGS__})
 
 #endif
