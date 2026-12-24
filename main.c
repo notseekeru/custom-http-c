@@ -114,26 +114,26 @@ int main() {
   // validate
   if ((strcmp(method->value, "GET") != 0) && (strcmp(method->value, "POST") != 0)) {
     fprintf(stderr, "ERR: Method is unknown: %s\n", method->value);
-    message("405", "Method Not Allowed", "Method is unknown", 1);
+    message("405", "Method Not Allowed", NULL, "Method is unknown", 1);
     goto cleanup;
   }
 
   if (strcmp(protocol->value, "HTTP/1.1") != 0) {
     fprintf(stderr, "ERR: Protocol is unknown: %s. only HTTP/1.1 is supported\n", protocol->value);
-    message("505", "HTTP Version Not Supported", "Only HTTP/1.1 is supported", 1);
+    message("505", "HTTP Version Not Supported", NULL, "Only HTTP/1.1 is supported", 1);
     goto cleanup;
   }
 
   if (strncmp(path->value, "/", 1) != 0) {
     printf("WARN: path is unknown: %s\n", path->value);
-    message("400", "Bad Request", "Path is unknown", 1);
+    message("400", "Bad Request", NULL, "Path is unknown", 1);
     goto cleanup;
   }
 
   char *content_length = get_header(headers, "Content-Length");
   if (content_length != NULL && strtoul(content_length, NULL, 10) != strlen(body->value)) {
     printf("ERR: Client Content length not matched\n");
-    message("400", "Bad Request", "Client Content length not matched", 1);
+    message("400", "Bad Request", NULL, "Client Content length not matched", 1);
     goto cleanup;
   }
 

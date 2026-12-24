@@ -3,7 +3,7 @@
 #include <string.h>
 #include <time.h>
 
-void message(char *code, char *phrase, char *body, int close_conn) {
+void message(char *code, char *phrase, char *mime, char *body, int close_conn) {
   char date[64];
   time_t t = time(NULL);
 
@@ -14,7 +14,7 @@ void message(char *code, char *phrase, char *body, int close_conn) {
       "Date: %s\r\n"
       "Server: C TCP/HTTP-1.1 Engine\r\n"
       "Content-Length: %zu\r\n"
-      "Content-Type: text/plain\r\n"
+      "Content-Type: %s\r\n"
       "Connection: %s\r\n"
       "\r\n"
       "%s%s",
@@ -22,6 +22,7 @@ void message(char *code, char *phrase, char *body, int close_conn) {
       phrase,
       date,
       body ? strlen(body) + 1 : (size_t)0,
+      mime ? mime : "text/plain",
       close_conn ? "close" : "keep-alive",
       body ? body : "",
       body ? "\n" : "");

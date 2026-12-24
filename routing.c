@@ -5,6 +5,16 @@
 #include <string.h>
 #include <unistd.h>
 
+static const char *get_mime(const char *path) {
+  const char *ext = strrchr(path, '.');        // str"r"chr reads from the right of the extension
+  if (!ext) return "application/octet-stream"; // return !ext here so *ext doesnt crash the program since it will null on ext from others in sequence
+  if (!strcmp(ext, ".html")) return "text/html";
+  if (!strcmp(ext, ".css")) return "text/css";
+  if (!strcmp(ext, ".js")) return "application/javascript";
+  if (!strcmp(ext, ".json")) return "application/json";
+  return "application/octet-stream";
+}
+
 void handle_route(const char *method, const char *path, const char *body, int close_conn) {
   char filename[1024];
   snprintf(filename, sizeof(filename), "app/%s", path);
@@ -14,7 +24,7 @@ void handle_route(const char *method, const char *path, const char *body, int cl
 
     if (fd == -1) {
       perror("ERR: couldn't open file");
-      message("404", "Not Found", "couldn't open file", close_conn);
+      message("404", "Not Found", NULL, "couldn't open file", close_conn);
       return;
     }
 
@@ -23,9 +33,9 @@ void handle_route(const char *method, const char *path, const char *body, int cl
 
     if (bytes_read == -1) {
       perror("ERR: read");
-      message("500", "Internal Server Error", "read error", 1);
+      message("500", "Internal Server Error", NULL, "read error", 1);
     } else {
-      message("200", "OK", buffer, close_conn);
+      message("200", "OK", get_mime(path), buffer, close_conn);
     }
 
     close(fd);
@@ -34,7 +44,7 @@ void handle_route(const char *method, const char *path, const char *body, int cl
 
     if (fd == -1) {
       perror("ERR: couldn't open file");
-      message("500", "Internal Server Error", "couldn't open file", 1);
+      message("500", "Internal Server Error", NULL, "couldn't open file", 1);
       return;
     }
 
@@ -42,6 +52,6 @@ void handle_route(const char *method, const char *path, const char *body, int cl
       write(fd, body, strlen(body));
     }
     close(fd);
-    message("201", "Created", NULL, close_conn);
+    message("201", "Created", NULL, NULL, close_conn);
   }
 }
