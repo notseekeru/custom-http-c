@@ -116,12 +116,11 @@ int main() {
       "PUT",
       "DELETE",
       "CONNECT",
-      "OPTIONS",
       "TRACE",
       "PATCH",
       NULL};
 
-  if ((strcmp(method->value, "GET") != 0) && (strcmp(method->value, "POST") != 0) && (strcmp(method->value, "HEAD") != 0)) {
+  if ((strcmp(method->value, "GET") != 0) && (strcmp(method->value, "POST") != 0) && (strcmp(method->value, "HEAD") != 0) && (strcmp(method->value, "OPTIONS") != 0)) {
     for (int i = 0; not_implemented_methods[i] != NULL; i++) {
       if (!strcmp(method->value, not_implemented_methods[i])) { // if it found it
         send_msg(.code = "405", .phrase = "Method Not Allowed", .close_conn = 1);
@@ -138,7 +137,7 @@ int main() {
     goto cleanup;
   }
 
-  if (strncmp(path->value, "/", 1) != 0) {
+  if (strncmp(path->value, "/", 1) != 0 && !(strcmp(method->value, "OPTIONS") == 0 && strcmp(path->value, "*") == 0)) {
     printf("WARN: path is unknown: %s\n", path->value);
     send_msg(.code = "400", .phrase = "Bad Request", .body = "Path is unknown", .close_conn = 1);
     goto cleanup;
