@@ -41,7 +41,7 @@ void hashmap_pair_free(HashMapPair *pair) {
 
 char *get_header(HashMapPair **headers, const char *key) {
   for (int i = 0; i < 64 && headers[i] != NULL; i++) {
-    if (strcmp(headers[i]->key, key) == 0) {
+    if (strcasecmp(headers[i]->key, key) == 0) {
       return headers[i]->value;
     }
   }
