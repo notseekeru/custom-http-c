@@ -70,8 +70,8 @@ int main() {
     }
   }
 
-  char *conn_header = get_header(headers, "Connection");
-  int close_conn = (conn_header != NULL && strcmp(conn_header, "close") == 0);
+  char *connection_header = get_header(headers, "Connection");
+  int is_close_conn = (conn_header != NULL && strcmp(conn_header, "close") == 0);
 
   HashMapPair *parsed_params[64] = {0};
   HashMapPair *path = NULL;
@@ -138,7 +138,7 @@ int main() {
   }
 
   // routing
-  handle_route(method->value, path->value, body->value, close_conn);
+  handle_route(method->value, path->value, body->value, is_close_conn);
 
 cleanup:
   hashmap_pair_free(body);

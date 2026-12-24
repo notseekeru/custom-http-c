@@ -3,7 +3,7 @@
 #include <string.h>
 #include <time.h>
 
-void message(char *code, char *phrase, char *mime, char *body, int close_conn) {
+void message(char *code, char *phrase, char *mime, char *body, int is_close_conn) {
   char date[64];
   time_t t = time(NULL);
 
@@ -23,7 +23,7 @@ void message(char *code, char *phrase, char *mime, char *body, int close_conn) {
       date,
       body ? strlen(body) + 1 : (size_t)0,
       mime ? mime : "text/plain",
-      close_conn ? "close" : "keep-alive",
+      is_close_conn ? "close" : "keep-alive",
       body ? body : "",
       body ? "\n" : "");
 }

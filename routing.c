@@ -15,7 +15,7 @@ static const char *get_mime(const char *path) {
   return "application/octet-stream";
 }
 
-void handle_route(const char *method, const char *path, const char *body, int close_conn) {
+void handle_route(const char *method, const char *path, const char *body, int is_close_conn) {
   char filename[1024];
   snprintf(filename, sizeof(filename), "app/%s", path);
 
@@ -24,7 +24,7 @@ void handle_route(const char *method, const char *path, const char *body, int cl
 
     if (fd == -1) {
       perror("ERR: couldn't open file");
-      message("404", "Not Found", NULL, "couldn't open file", close_conn);
+      message("404", "Not Found", NULL, "couldn't open file", is_close_conn);
       return;
     }
 
@@ -35,7 +35,7 @@ void handle_route(const char *method, const char *path, const char *body, int cl
       perror("ERR: read");
       message("500", "Internal Server Error", NULL, "read error", 1);
     } else {
-      message("200", "OK", get_mime(path), buffer, close_conn);
+      message("200", "OK", get_mime(path), buffer, is_close_conn);
     }
 
     close(fd);
@@ -52,6 +52,6 @@ void handle_route(const char *method, const char *path, const char *body, int cl
       write(fd, body, strlen(body));
     }
     close(fd);
-    message("201", "Created", NULL, NULL, close_conn);
+    message("201", "Created", NULL, NULL, is_close_conn);
   }
 }
