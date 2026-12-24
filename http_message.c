@@ -13,6 +13,7 @@ void message(char *code, char *phrase, char *mime, char *body, int is_close_conn
       "HTTP/1.1 %s %s\r\n"
       "Date: %s\r\n"
       "Server: C TCP/HTTP-1.1 Engine\r\n"
+      "%s"
       "Content-Length: %zu\r\n"
       "Content-Type: %s\r\n"
       "Connection: %s\r\n"
@@ -21,6 +22,7 @@ void message(char *code, char *phrase, char *mime, char *body, int is_close_conn
       code,
       phrase,
       date,
+      strcmp(code, "405") == 0 ? "Allow: GET, POST\r\n" : "",
       body ? strlen(body) + 1 : (size_t)0,
       mime ? mime : "text/plain",
       is_close_conn ? "close" : "keep-alive",

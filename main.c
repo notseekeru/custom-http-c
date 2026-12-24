@@ -52,9 +52,9 @@ int main() {
   HashMapPair *body = hashmap_pair_create("body", raw_body);
   if (body == NULL) return 1;
 
+  // headers
   HashMapPair *headers[64] = {0};
 
-  // headers
   for (size_t i = 1; i < 64 && head[i] != NULL; i++) { // start from 1 to skip the request line
     head[i][strcspn(head[i], "\r")] = '\0';
 
@@ -71,7 +71,7 @@ int main() {
   }
 
   char *connection_header = get_header(headers, "Connection");
-  int is_close_conn = (conn_header != NULL && strcmp(conn_header, "close") == 0);
+  int is_close_conn = (connection_header != NULL && strcmp(connection_header, "close") == 0);
 
   HashMapPair *parsed_params[64] = {0};
   HashMapPair *path = NULL;
@@ -112,9 +112,24 @@ int main() {
   }
 
   // validate
+  char *not_implemented_methods[] = {
+      "HEAD",
+      "PUT",
+      "DELETE",
+      "CONNECT",
+      "OPTIONS",
+      "TRACE",
+      "PATCH",
+      NULL};
+
   if ((strcmp(method->value, "GET") != 0) && (strcmp(method->value, "POST") != 0)) {
-    fprintf(stderr, "ERR: Method is unknown: %s\n", method->value);
-    message("405", "Method Not Allowed", NULL, "Method is unknown", 1);
+    for (int i = 0; not_implemented_methods[i] != NULL; i++) {
+      if (!strcmp(method->value, not_implemented_methods[i])) { // if it found it
+        message("405", "Method Not Allowed", NULL, NULL, 1);
+        goto cleanup;
+      }
+    }
+    message("501", "Not Implemented", NULL, "Method is not implemented", 1);
     goto cleanup;
   }
 
