@@ -131,21 +131,20 @@ int main() {
     goto cleanup;
   }
 
-  if (strcmp(protocol->value, "HTTP/1.1") != 0) {
-    fprintf(stderr, "ERR: Protocol is unknown: %s. only HTTP/1.1 is supported\n", protocol->value);
+  if (strcmp(protocol->value, "HTTP/1.1") != 0) { // checks the protocol if its http1.1
     send_msg(.code = "505", .phrase = "HTTP Version Not Supported", .body = "Only HTTP/1.1 is supported", .close_conn = 1);
     goto cleanup;
   }
 
-  if (strncmp(path->value, "/", 1) != 0 && !(strcmp(method->value, "OPTIONS") == 0 && strcmp(path->value, "*") == 0)) {
-    printf("WARN: path is unknown: %s\n", path->value);
+  int is_options_star = (strcmp(method->value, "OPTIONS") == 0 && strcmp(path->value, "*") == 0);
+
+  if (path->value[0] != '/' && !is_options_star) { // checks for the "/" or the "*" prefix if path is unknown
     send_msg(.code = "400", .phrase = "Bad Request", .body = "Path is unknown", .close_conn = 1);
     goto cleanup;
   }
 
   char *content_length = get_header(headers, "Content-Length");
   if (content_length != NULL && strtoul(content_length, NULL, 10) != strlen(body->value)) {
-    printf("ERR: Client Content length not matched\n");
     send_msg(.code = "400", .phrase = "Bad Request", .body = "Client Content length not matched", .close_conn = 1);
     goto cleanup;
   }
