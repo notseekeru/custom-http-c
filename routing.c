@@ -41,6 +41,8 @@ void handle_route(const char *method, const char *path, const char *body, int is
     char buffer[4096] = {0};
     ssize_t bytes_read = read(fd, buffer, sizeof(buffer) - 1);
 
+    close(fd);
+
     if (bytes_read == -1) {
       perror("ERR: read");
       message("500", "Internal Server Error", NULL, "read error", 1);
@@ -48,7 +50,6 @@ void handle_route(const char *method, const char *path, const char *body, int is
       message("200", "OK", get_mime(path), buffer, is_close_conn);
     }
 
-    close(fd);
   } else if (strcmp(method, "POST") == 0) {
     int fd = open(filename, O_WRONLY | O_CREAT | O_TRUNC, 0644);
 
@@ -61,6 +62,7 @@ void handle_route(const char *method, const char *path, const char *body, int is
     if (body != NULL) {
       write(fd, body, strlen(body));
     }
+
     close(fd);
     message("201", "Created", NULL, NULL, is_close_conn);
   }
