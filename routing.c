@@ -6,7 +6,7 @@
 #include <unistd.h>
 
 static char *get_mime(const char *path) {
-  const char *ext = strrchr(path, '.'); // str"r"chr reads from the right of the extension
+  const char *ext = strrchr(path, '.');        // str"r"chr reads from the right of the extension
   if (!ext) return "application/octet-stream"; // return !ext here so *ext doesnt crash the program since it will null on ext from others in sequence
   if (!strcmp(ext, ".html")) return "text/html";
   if (!strcmp(ext, ".css")) return "text/css";
@@ -25,6 +25,11 @@ int is_safe_path(const char *path) {
 }
 
 void handle_route(const char *method, const char *path, const char *body, int is_close_conn) {
+
+  if (!is_safe_path(path)) {
+    send_msg(.code = "403", .phrase = "Forbidden", .body = "Forbidden", .close_conn = 1);
+    return;
+  }
 
   char filename[1024];
   snprintf(filename, sizeof(filename), "app/%s", path);
