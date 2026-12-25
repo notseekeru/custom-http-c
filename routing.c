@@ -36,7 +36,7 @@ void handle_route(const char *method, const char *path, const char *body, int is
 
   if (strcmp(method, "GET") == 0) {
 
-    int fd = open(filename, O_RDONLY, 0644);
+    int fd = open(filename, O_RDONLY | O_NOFOLLOW);
     if (fd == -1) {
       perror("ERR: couldn't open file");
       send_msg(.code = "404", .phrase = "Not Found", .body = "couldn't open file", .close_conn = is_close_conn);
@@ -56,7 +56,7 @@ void handle_route(const char *method, const char *path, const char *body, int is
     }
   } else if (strcmp(method, "POST") == 0) {
 
-    int fd = open(filename, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    int fd = open(filename, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW, 0644);
     if (fd == -1) {
       perror("ERR: couldn't open file");
       send_msg(.code = "500", .phrase = "Internal Server Error", .body = "couldn't open file", .close_conn = 1);
@@ -71,7 +71,7 @@ void handle_route(const char *method, const char *path, const char *body, int is
     send_msg(.code = "201", .phrase = "Created", .close_conn = is_close_conn);
   } else if (strcmp(method, "HEAD") == 0) {
 
-    int fd = open(filename, O_RDONLY, 0644);
+    int fd = open(filename, O_RDONLY | O_NOFOLLOW);
     if (fd == -1) {
       perror("ERR: couldn't open file");
       send_msg(.code = "404", .phrase = "Not Found", .body = "couldn't open file", .close_conn = is_close_conn);
