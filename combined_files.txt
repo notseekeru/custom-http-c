@@ -3,10 +3,14 @@
 #include <stdlib.h>
 #include <string.h>
 
+#define MAX_HEADERS 64
+
 HashMapPair *hashmap_pair_create(char *key_source, char *value_source) {
   HashMapPair *pair = malloc(sizeof(HashMapPair));
 
-  if (pair == NULL) return NULL;
+  if (pair == NULL) {
+    return NULL;
+  }
 
   pair->key = malloc(strlen(key_source) + 1); // +1 for null terminator
   if (pair->key == NULL) {
@@ -28,19 +32,25 @@ HashMapPair *hashmap_pair_create(char *key_source, char *value_source) {
 }
 
 void hashmap_pair_free(HashMapPair *pair) {
-  if (pair != NULL) {
-    if (pair->key != NULL) {
-      free(pair->key);
-    }
-    if (pair->value != NULL) {
-      free(pair->value);
-    }
-    free(pair);
+  if (pair == NULL) {
+    return;
   }
+
+  if (pair->key != NULL) {
+    free(pair->key);
+  }
+  if (pair->value != NULL) {
+    free(pair->value);
+  }
+  free(pair);
 }
 
 char *get_header(HashMapPair **headers, const char *key) {
-  for (int i = 0; i < 64 && headers[i] != NULL; i++) {
+  if (headers == NULL || key == NULL) {
+    return NULL;
+  }
+
+  for (size_t i = 0; i < MAX_HEADERS && headers[i] != NULL; i++) {
     if (strcasecmp(headers[i]->key, key) == 0) {
       return headers[i]->value;
     }
@@ -86,7 +96,6 @@ void message(HttpResponse res) {
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/types.h>
 #include "hashmap.h"
 #include "routing.h"
 #include "split.h"
@@ -125,16 +134,24 @@ int main() {
   }
 
   HashMapPair *method = hashmap_pair_create("method", line_parts[0]);
-  if (method == NULL) return 1;
+  if (method == NULL) {
+    return 1;
+  }
 
   HashMapPair *request_target = hashmap_pair_create("request_target", line_parts[1]);
-  if (request_target == NULL) return 1;
+  if (request_target == NULL) {
+    return 1;
+  }
 
   HashMapPair *protocol = hashmap_pair_create("protocol", line_parts[2]);
-  if (protocol == NULL) return 1;
+  if (protocol == NULL) {
+    return 1;
+  }
 
   HashMapPair *body = hashmap_pair_create("body", raw_body);
-  if (body == NULL) return 1;
+  if (body == NULL) {
+    return 1;
+  }
 
   // headers
   HashMapPair *headers[64] = {0};
@@ -172,17 +189,21 @@ int main() {
     split(target_copy, '?', target_parts);
 
     path = hashmap_pair_create("path", target_parts[0]);
-    if (path == NULL) return 1;
+    if (path == NULL) {
+      return 1;
+    }
 
     raw_query = hashmap_pair_create("raw_query", target_parts[1]);
-    if (raw_query == NULL) return 1;
+    if (raw_query == NULL) {
+      return 1;
+    }
 
     if (raw_query->value != NULL && *raw_query->value != '\0') {
 
       split(target_parts[1], '&', raw_params);
 
       if (strstr(raw_params[0], "=") != NULL) {
-        for (int i = 0; i < 64 && raw_params[i] != NULL; i++) {
+        for (size_t i = 0; i < 64 && raw_params[i] != NULL; i++) {
           char *param_parts[64] = {0};
           split(raw_params[i], '=', param_parts);
 
@@ -192,7 +213,9 @@ int main() {
     }
   } else {
     path = hashmap_pair_create("path", line_parts[1]);
-    if (path == NULL) return 1;
+    if (path == NULL) {
+      return 1;
+    }
   }
 
   // validate
@@ -205,7 +228,7 @@ int main() {
       NULL};
 
   if ((strcmp(method->value, "GET") != 0) && (strcmp(method->value, "POST") != 0) && (strcmp(method->value, "HEAD") != 0) && (strcmp(method->value, "OPTIONS") != 0)) {
-    for (int i = 0; not_implemented_methods[i] != NULL; i++) {
+    for (size_t i = 0; not_implemented_methods[i] != NULL; i++) {
       if (!strcmp(method->value, not_implemented_methods[i])) { // if it found it
         send_msg(.code = "405", .phrase = "Method Not Allowed", .close_conn = 1);
         goto cleanup;
@@ -243,7 +266,7 @@ cleanup:
   hashmap_pair_free(protocol);
   hashmap_pair_free(path);
   hashmap_pair_free(raw_query);
-  for (int i = 0; i < 64; i++) {
+  for (size_t i = 0; i < 64; i++) {
     if (parsed_params[i] != NULL) {
       free(parsed_params[i]->key);
       free(parsed_params[i]->value);
@@ -267,11 +290,10 @@ cleanup:
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
-#include <limits.h>
 
 static char *get_mime(const char *path) {
-  const char *ext = strrchr(path, '.');        // str"r"chr reads from the right of the extension
-  if (!ext) return "application/octet-stream"; // return !ext here so *ext doesnt crash the program since it will null on ext from others in sequence
+  const char *ext = strrchr(path, '.');               // str"r"chr reads from the right of the extension
+  if (ext == NULL) return "application/octet-stream"; // return ext == NULL here so *ext doesnt crash the program since it will null on ext from others in sequence
   if (!strcmp(ext, ".html")) return "text/html";
   if (!strcmp(ext, ".css")) return "text/css";
   if (!strcmp(ext, ".js")) return "application/javascript";
@@ -361,12 +383,14 @@ void handle_route(const char *method, const char *path, const char *body, int is
 }
 
 === split.c ===
+#include <stdlib.h>
+
 int split(char *str, char delim, char *result[]) {
   int count = 0;
   result[count] = str;
   count++;
 
-  for (int i = 0; str[i] != '\0'; i++) {
+  for (size_t i = 0; str[i] != '\0'; i++) {
     if (str[i] == delim) {
       str[i] = '\0'; // overwrite the delimiter with NULL TERMINATOR
       result[count] = &str[i + 1];

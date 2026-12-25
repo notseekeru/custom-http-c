@@ -1,6 +1,7 @@
 #include "hashmap.h"
 #include <stdlib.h>
 #include <string.h>
+
 #define MAX_HEADERS 64
 
 HashMapPair *hashmap_pair_create(char *key_source, char *value_source) {
@@ -48,7 +49,7 @@ char *get_header(HashMapPair **headers, const char *key) {
     return NULL;
   }
 
-  for (int i = 0; i < MAX_HEADERS && headers[i] != NULL; i++) {
+  for (size_t i = 0; i < MAX_HEADERS && headers[i] != NULL; i++) {
     if (strcasecmp(headers[i]->key, key) == 0) {
       return headers[i]->value;
     }

@@ -109,7 +109,7 @@ int main() {
       split(target_parts[1], '&', raw_params);
 
       if (strstr(raw_params[0], "=") != NULL) {
-        for (int i = 0; i < 64 && raw_params[i] != NULL; i++) {
+        for (size_t i = 0; i < 64 && raw_params[i] != NULL; i++) {
           char *param_parts[64] = {0};
           split(raw_params[i], '=', param_parts);
 
@@ -134,7 +134,7 @@ int main() {
       NULL};
 
   if ((strcmp(method->value, "GET") != 0) && (strcmp(method->value, "POST") != 0) && (strcmp(method->value, "HEAD") != 0) && (strcmp(method->value, "OPTIONS") != 0)) {
-    for (int i = 0; not_implemented_methods[i] != NULL; i++) {
+    for (size_t i = 0; not_implemented_methods[i] != NULL; i++) {
       if (!strcmp(method->value, not_implemented_methods[i])) { // if it found it
         send_msg(.code = "405", .phrase = "Method Not Allowed", .close_conn = 1);
         goto cleanup;
@@ -172,7 +172,7 @@ cleanup:
   hashmap_pair_free(protocol);
   hashmap_pair_free(path);
   hashmap_pair_free(raw_query);
-  for (int i = 0; i < 64; i++) {
+  for (size_t i = 0; i < 64; i++) {
     if (parsed_params[i] != NULL) {
       free(parsed_params[i]->key);
       free(parsed_params[i]->value);

@@ -7,7 +7,7 @@
 #include <unistd.h>
 
 static char *get_mime(const char *path) {
-  const char *ext = strrchr(path, '.');            // str"r"chr reads from the right of the extension
+  const char *ext = strrchr(path, '.');               // str"r"chr reads from the right of the extension
   if (ext == NULL) return "application/octet-stream"; // return ext == NULL here so *ext doesnt crash the program since it will null on ext from others in sequence
   if (!strcmp(ext, ".html")) return "text/html";
   if (!strcmp(ext, ".css")) return "text/css";
