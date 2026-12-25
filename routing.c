@@ -17,46 +17,26 @@ static char *get_mime(const char *path) {
   return "application/octet-stream";
 }
 
-int is_safe_path(const char *path) {
-  if (path == NULL) return 0;
-
-  if (path[0] == '/') {
-    path = path + 1;
-  }
-  if (*path == '\0') {
-    path = ".";
-  }
-
-  char cwd_buf[4096];
-  char resolved_buf[4096];
-
-  char *cwd = realpath("./app", cwd_buf);
-  char *resolved = realpath(path, resolved_buf);
-
-  if (cwd == NULL || resolved == NULL) return 0;
-
-  size_t cwd_len = strlen(cwd);
-  if (strncmp(resolved, cwd, cwd_len) == 0 &&
-      (resolved[cwd_len] == '/' || resolved[cwd_len] == '\0')) {
-    return 1;
-  }
-
-  return 0;
+int is_safe_path(const char *path) {            // dead simple path traversal since we prepend
+  if (path == NULL || path[0] != '/') return 0; // Must start with '/'
+  if (strstr(path, "..") != NULL) return 0;     // Block any ".." traversal
+  if (strchr(path, '\\') != NULL) return 0;     // Block backslashes
+  return 1;
 }
 
 void handle_route(const char *method, const char *path, const char *body, int is_close_conn) {
 
-  char filename[1024];
-  snprintf(filename, sizeof(filename), "app/%s", path);
-
-  if (!is_safe_path(filename)) {
+  if (is_safe_path(path) == 0) {
     send_msg(.code = "403", .phrase = "Forbidden", .body = "Forbidden", .close_conn = 1);
     return;
   }
 
-  if (strcmp(method, "GET") == 0) {
-    int fd = open(filename, O_RDONLY, 0644);
+  char filename[1024];
+  snprintf(filename, sizeof(filename), "app/%s", path);
 
+  if (strcmp(method, "GET") == 0) {
+
+    int fd = open(filename, O_RDONLY, 0644);
     if (fd == -1) {
       perror("ERR: couldn't open file");
       send_msg(.code = "404", .phrase = "Not Found", .body = "couldn't open file", .close_conn = is_close_conn);
@@ -74,10 +54,9 @@ void handle_route(const char *method, const char *path, const char *body, int is
     } else {
       send_msg(.code = "200", .phrase = "OK", .mime = get_mime(path), .body = buffer, .close_conn = is_close_conn);
     }
-
   } else if (strcmp(method, "POST") == 0) {
-    int fd = open(filename, O_WRONLY | O_CREAT | O_TRUNC, 0644);
 
+    int fd = open(filename, O_WRONLY | O_CREAT | O_TRUNC, 0644);
     if (fd == -1) {
       perror("ERR: couldn't open file");
       send_msg(.code = "500", .phrase = "Internal Server Error", .body = "couldn't open file", .close_conn = 1);
@@ -91,8 +70,8 @@ void handle_route(const char *method, const char *path, const char *body, int is
     close(fd);
     send_msg(.code = "201", .phrase = "Created", .close_conn = is_close_conn);
   } else if (strcmp(method, "HEAD") == 0) {
-    int fd = open(filename, O_RDONLY, 0644);
 
+    int fd = open(filename, O_RDONLY, 0644);
     if (fd == -1) {
       perror("ERR: couldn't open file");
       send_msg(.code = "404", .phrase = "Not Found", .body = "couldn't open file", .close_conn = is_close_conn);
@@ -110,7 +89,6 @@ void handle_route(const char *method, const char *path, const char *body, int is
     } else {
       send_msg(.code = "200", .phrase = "OK", .mime = get_mime(path), .body = buffer, .close_conn = is_close_conn, .head_only = 1);
     }
-
   } else if (strcmp(method, "OPTIONS") == 0) {
     send_msg(.code = "204", .phrase = "No Content", .close_conn = is_close_conn);
   }
