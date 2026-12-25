@@ -150,7 +150,6 @@ int main() {
   }
 
   int is_options_star = (strcmp(method->value, "OPTIONS") == 0 && strcmp(path->value, "*") == 0);
-
   if (path->value[0] != '/' && !is_options_star) { // checks for the "/" or the "*" prefix if path is unknown
     send_msg(.code = "400", .phrase = "Bad Request", .body = "Path is unknown", .close_conn = 1);
     goto cleanup;
@@ -174,14 +173,10 @@ cleanup:
   hashmap_pair_free(raw_query);
   for (size_t i = 0; i < 64; i++) {
     if (parsed_params[i] != NULL) {
-      free(parsed_params[i]->key);
-      free(parsed_params[i]->value);
-      free(parsed_params[i]);
+      hashmap_pair_free(parsed_params[i]);
     }
     if (headers[i] != NULL) {
-      free(headers[i]->key);
-      free(headers[i]->value);
-      free(headers[i]);
+      hashmap_pair_free(headers[i]);
     }
   }
 
