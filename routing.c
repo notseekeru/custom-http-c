@@ -5,7 +5,6 @@
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
-#include <limits.h>
 
 static char *get_mime(const char *path) {
   const char *ext = strrchr(path, '.');        // str"r"chr reads from the right of the extension
