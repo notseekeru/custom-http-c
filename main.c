@@ -23,7 +23,7 @@ int main() {
   printf("\r\n");
 
   char *body_start = strstr(request, "\r\n\r\n");
-  char *raw_body = NULL;
+  char *raw_body = "";
 
   if (body_start != NULL) {
     *body_start = '\0';
@@ -68,10 +68,6 @@ int main() {
       header_parts[1] += strspn(header_parts[1], " ");
       headers[i - 1] = hashmap_pair_create(header_parts[0], header_parts[1]);
     }
-
-    send(client_fd, msg, msg_len, 0);
-
-    close(client_fd);
   }
 
   char *connection_header = get_header(headers, "Connection");
