@@ -1,9 +1,11 @@
 #include "routing.h"
 #include "http_message.h"
 #include <fcntl.h>
+#include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
+#include <limits.h>
 
 static char *get_mime(const char *path) {
   const char *ext = strrchr(path, '.');        // str"r"chr reads from the right of the extension
@@ -16,23 +18,41 @@ static char *get_mime(const char *path) {
 }
 
 int is_safe_path(const char *path) {
-  if (!path) return 0;
-  size_t len = strlen(path);
-  if (strstr(path, "../")) return 0;
-  if (!strcmp(path, "..")) return 0;
-  if (len >= 3 && !strcmp(path + len - 3, "/..")) return 0;
-  return 1;
+  if (path == NULL) return 0;
+
+  if (path[0] == '/') {
+    path = path + 1;
+  }
+  if (*path == '\0') {
+    path = ".";
+  }
+
+  char cwd_buf[4096];
+  char resolved_buf[4096];
+
+  char *cwd = realpath("./app", cwd_buf);
+  char *resolved = realpath(path, resolved_buf);
+
+  if (cwd == NULL || resolved == NULL) return 0;
+
+  size_t cwd_len = strlen(cwd);
+  if (strncmp(resolved, cwd, cwd_len) == 0 &&
+      (resolved[cwd_len] == '/' || resolved[cwd_len] == '\0')) {
+    return 1;
+  }
+
+  return 0;
 }
 
 void handle_route(const char *method, const char *path, const char *body, int is_close_conn) {
 
-  if (!is_safe_path(path)) {
+  char filename[1024];
+  snprintf(filename, sizeof(filename), "app/%s", path);
+
+  if (!is_safe_path(filename)) {
     send_msg(.code = "403", .phrase = "Forbidden", .body = "Forbidden", .close_conn = 1);
     return;
   }
-
-  char filename[1024];
-  snprintf(filename, sizeof(filename), "app/%s", path);
 
   if (strcmp(method, "GET") == 0) {
     int fd = open(filename, O_RDONLY, 0644);
