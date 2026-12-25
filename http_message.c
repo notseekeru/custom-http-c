@@ -22,7 +22,7 @@ void message(HttpResponse res) {
       res.code,
       res.phrase,
       date,
-      (!strcmp(res.code, "405") || !strcmp(res.code, "204")) ? "Allow: GET, POST, HEAD, OPTIONS\r\n" : "",
+      (strcmp(res.code, "405") == 0 || strcmp(res.code, "204") == 0) ? "Allow: GET, POST, HEAD, OPTIONS\r\n" : "",
       res.body ? strlen(res.body) + 1 : (size_t)0,
       res.mime ? res.mime : "text/plain",
       res.close_conn ? "close" : "keep-alive",

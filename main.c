@@ -135,7 +135,7 @@ int main() {
 
   if ((strcmp(method->value, "GET") != 0) && (strcmp(method->value, "POST") != 0) && (strcmp(method->value, "HEAD") != 0) && (strcmp(method->value, "OPTIONS") != 0)) {
     for (size_t i = 0; not_implemented_methods[i] != NULL; i++) {
-      if (!strcmp(method->value, not_implemented_methods[i])) { // if it found it
+      if (strcmp(method->value, not_implemented_methods[i]) == 0) { // if it found it
         send_msg(.code = "405", .phrase = "Method Not Allowed", .close_conn = 1);
         goto cleanup;
       }
