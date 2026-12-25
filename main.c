@@ -10,7 +10,7 @@
 
 int main() {
   char request[] = // rfc compliant request
-      "HEAD /file.json HTTP/1.1\r\n"
+      "HEAD / HTTP/1.1\r\n"
       "Host: localhost:8080\r\n"
       "User-Agent: CustomClient/1.0\r\n"
       "Accept: application/json\r\n"
