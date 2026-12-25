@@ -40,16 +40,24 @@ int main() {
   }
 
   HashMapPair *method = hashmap_pair_create("method", line_parts[0]);
-  if (method == NULL) return 1;
+  if (method == NULL) {
+    return 1;
+  }
 
   HashMapPair *request_target = hashmap_pair_create("request_target", line_parts[1]);
-  if (request_target == NULL) return 1;
+  if (request_target == NULL) {
+    return 1;
+  }
 
   HashMapPair *protocol = hashmap_pair_create("protocol", line_parts[2]);
-  if (protocol == NULL) return 1;
+  if (protocol == NULL) {
+    return 1;
+  }
 
   HashMapPair *body = hashmap_pair_create("body", raw_body);
-  if (body == NULL) return 1;
+  if (body == NULL) {
+    return 1;
+  }
 
   // headers
   HashMapPair *headers[64] = {0};
@@ -87,10 +95,14 @@ int main() {
     split(target_copy, '?', target_parts);
 
     path = hashmap_pair_create("path", target_parts[0]);
-    if (path == NULL) return 1;
+    if (path == NULL) {
+      return 1;
+    }
 
     raw_query = hashmap_pair_create("raw_query", target_parts[1]);
-    if (raw_query == NULL) return 1;
+    if (raw_query == NULL) {
+      return 1;
+    }
 
     if (raw_query->value != NULL && *raw_query->value != '\0') {
 
@@ -107,7 +119,9 @@ int main() {
     }
   } else {
     path = hashmap_pair_create("path", line_parts[1]);
-    if (path == NULL) return 1;
+    if (path == NULL) {
+      return 1;
+    }
   }
 
   // validate
