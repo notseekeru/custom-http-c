@@ -33,7 +33,7 @@ Install required build tools and dependencies (for example, on Ubuntu):
 sudo apt update
 sudo apt install build-essential make gdb # essentials
 sudo apt install clang clangd clang-format # alternative compiler, lsp, formatter
-sudo apt install manpages-dev manpages-posix-dev
+sudo apt install man-db manpages manpages-dev
 ```
 
 ### License
