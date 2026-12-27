@@ -55,7 +55,7 @@ void handle_route(const char *method, const char *path, const char *body, int is
       perror("ERR: read");
       send_msg(.code = "500", .phrase = "Internal Server Error", .body = "read error", .close_conn = 1);
     } else {
-      send_msg(.code = "200", .phrase = "OK", .mime = get_mime(path), .body = buffer, .close_conn = is_close_conn);
+      send_msg(.code = "200", .phrase = "OK", .mime = get_mime(filename), .body = buffer, .close_conn = is_close_conn);
     }
   } else if (strcmp(method, "POST") == 0) {
 
@@ -90,7 +90,7 @@ void handle_route(const char *method, const char *path, const char *body, int is
       perror("ERR: read");
       send_msg(.code = "500", .phrase = "Internal Server Error", .body = "read error", .close_conn = 1);
     } else {
-      send_msg(.code = "200", .phrase = "OK", .mime = get_mime(path), .body = buffer, .close_conn = is_close_conn, .head_only = 1);
+      send_msg(.code = "200", .phrase = "OK", .mime = get_mime(filename), .body = buffer, .close_conn = is_close_conn, .head_only = 1);
     }
   } else if (strcmp(method, "OPTIONS") == 0) {
     send_msg(.code = "204", .phrase = "No Content", .close_conn = is_close_conn);
