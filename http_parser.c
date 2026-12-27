@@ -10,7 +10,7 @@ int parse_headers(HashMapPair **headers, char **head) {
     head[i][strcspn(head[i], "\r")] = '\0';
 
     char *header_parts[64] = {0};
-    char *value = strchr(head[i], ':');
+    char *value = strchr(head[i], ':'); // puts the address of where ":" is located
     if (value == NULL) {
       return 1;
     }
