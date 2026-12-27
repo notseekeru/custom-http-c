@@ -6,6 +6,7 @@
 #include "routing.h"
 #include "split.h"
 #include "http_message.h"
+#include "http_parser.h"
 
 int main() {
   char request[] = // rfc compliant request
@@ -62,29 +63,20 @@ int main() {
   // headers
   HashMapPair *headers[64] = {0};
 
-  for (size_t i = 1; i < 64 && head[i] != NULL; i++) { // start from 1 to skip the request line
-    head[i][strcspn(head[i], "\r")] = '\0';
-
-    char *header_parts[64] = {0};
-    char *value = strchr(head[i], ':');
-
-    if (value != NULL) {
-      *value = '\0'; // overwrite the colon with a null terminator
-      header_parts[0] = head[i];
-      header_parts[1] = value + 1; // move past the colon address byte to get the value part of the header
-      header_parts[1] += strspn(header_parts[1], " ");
-      headers[i - 1] = hashmap_pair_create(header_parts[0], header_parts[1]);
-    }
+  int status = parse_headers(headers, head);
+  if (status == 1) {
+    send_msg(.code = "400", .phrase = "Bad Request", .close_conn = 1);
+    return 1;
   }
 
   char *connection_header = get_header(headers, "Connection");
   int is_close_conn = (connection_header != NULL && strcmp(connection_header, "close") == 0);
 
+  // query params
   HashMapPair *parsed_params[64] = {0};
   HashMapPair *path = NULL;
   HashMapPair *raw_query = NULL;
 
-  // query params
   if (strstr(request_target->value, "?") != NULL) {
     char *target_parts[64] = {0};
     char *raw_params[64] = {0};
