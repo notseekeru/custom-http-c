@@ -11,13 +11,12 @@
 
 int handle_request(char *request) {
   printf("\r\n");
+  HttpRequest req = {0};
 
-  char *body_start = strstr(request, "\r\n\r\n");
-  char *raw_body = "";
-
-  if (body_start != NULL) {
-    *body_start = '\0';
-    raw_body = body_start + 4;
+  char *raw_body = strstr(request, "\r\n\r\n");
+  if (raw_body != NULL) {
+    *raw_body = '\0';
+    raw_body = raw_body + 4;
   }
 
   char *head[64] = {0};
@@ -30,36 +29,34 @@ int handle_request(char *request) {
     line_parts[2][strcspn(line_parts[2], "\r")] = '\0'; // truncated the n'th character and the rest of the string after it
   }
 
-  HashMapPair *method = hashmap_pair_create("method", line_parts[0]);
-  if (method == NULL) {
+  req.method = hashmap_pair_create("method", line_parts[0]);
+  if (req.method == NULL) {
     return 1;
   }
 
-  HashMapPair *request_target = hashmap_pair_create("request_target", line_parts[1]);
-  if (request_target == NULL) {
+  req.request_target = hashmap_pair_create("request_target", line_parts[1]);
+  if (req.request_target == NULL) {
     return 1;
   }
 
-  HashMapPair *protocol = hashmap_pair_create("protocol", line_parts[2]);
-  if (protocol == NULL) {
+  req.protocol = hashmap_pair_create("protocol", line_parts[2]);
+  if (req.protocol == NULL) {
     return 1;
   }
 
-  HashMapPair *body = hashmap_pair_create("body", raw_body);
-  if (body == NULL) {
+  req.body = hashmap_pair_create("body", raw_body);
+  if (req.body == NULL) {
     return 1;
   }
 
   // headers
-  HashMapPair *headers[64] = {0};
-
-  int status = parse_headers(headers, head);
+  int status = parse_headers(req.headers, head);
   if (status == 1) {
     send_msg(.code = "400", .phrase = "Bad Request", .close_conn = 1);
     return 1;
   }
 
-  char *connection_header = get_header(headers, "Connection");
+  char *connection_header = get_header(req.headers, "Connection");
   int is_close_conn = (connection_header != NULL && strcmp(connection_header, "close") == 0);
 
   // query params
@@ -67,12 +64,12 @@ int handle_request(char *request) {
   HashMapPair *path = NULL;
   HashMapPair *raw_query = NULL;
 
-  if (strstr(request_target->value, "?") != NULL) {
+  if (strstr(req.request_target->value, "?") != NULL) {
     char *target_parts[64] = {0};
     char *raw_params[64] = {0};
 
     char target_copy[256];
-    strcpy(target_copy, request_target->value);
+    strcpy(target_copy, req.request_target->value);
 
     split(target_copy, '?', target_parts);
 
@@ -115,9 +112,9 @@ int handle_request(char *request) {
       "PATCH",
       NULL};
 
-  if ((strcmp(method->value, "GET") != 0) && (strcmp(method->value, "POST") != 0) && (strcmp(method->value, "HEAD") != 0) && (strcmp(method->value, "OPTIONS") != 0)) {
+  if ((strcmp(req.method->value, "GET") != 0) && (strcmp(req.method->value, "POST") != 0) && (strcmp(req.method->value, "HEAD") != 0) && (strcmp(req.method->value, "OPTIONS") != 0)) {
     for (size_t i = 0; not_implemented_methods[i] != NULL; i++) {
-      if (strcmp(method->value, not_implemented_methods[i]) == 0) { // if it found it
+      if (strcmp(req.method->value, not_implemented_methods[i]) == 0) { // if it found it
         send_msg(.code = "405", .phrase = "Method Not Allowed", .close_conn = 1);
         goto cleanup;
       }
@@ -126,39 +123,39 @@ int handle_request(char *request) {
     goto cleanup;
   }
 
-  if (strcmp(protocol->value, "HTTP/1.1") != 0) { // checks the protocol if its http1.1
+  if (strcmp(req.protocol->value, "HTTP/1.1") != 0) { // checks the protocol if its http1.1
     send_msg(.code = "505", .phrase = "HTTP Version Not Supported", .body = "Only HTTP/1.1 is supported", .close_conn = 1);
     goto cleanup;
   }
 
-  int is_options_star = (strcmp(method->value, "OPTIONS") == 0 && strcmp(path->value, "*") == 0);
+  int is_options_star = (strcmp(req.method->value, "OPTIONS") == 0 && strcmp(path->value, "*") == 0);
   if (path->value[0] != '/' && !is_options_star) { // checks for the "/" or the "*" prefix if path is unknown
     send_msg(.code = "400", .phrase = "Bad Request", .body = "Path is unknown", .close_conn = 1);
     goto cleanup;
   }
 
-  char *content_length = get_header(headers, "Content-Length");
-  if (content_length != NULL && strtoul(content_length, NULL, 10) != strlen(body->value)) {
+  char *content_length = get_header(req.headers, "Content-Length");
+  if (content_length != NULL && strtoul(content_length, NULL, 10) != strlen(req.body->value)) {
     send_msg(.code = "400", .phrase = "Bad Request", .body = "Client Content length not matched", .close_conn = 1);
     goto cleanup;
   }
 
   // routing
-  handle_route(method->value, path->value, body->value, is_close_conn);
+  handle_route(req.method->value, path->value, req.body->value, is_close_conn);
 
 cleanup:
-  hashmap_pair_free(body);
-  hashmap_pair_free(method);
-  hashmap_pair_free(request_target);
-  hashmap_pair_free(protocol);
+  hashmap_pair_free(req.body);
+  hashmap_pair_free(req.method);
+  hashmap_pair_free(req.request_target);
+  hashmap_pair_free(req.protocol);
   hashmap_pair_free(path);
   hashmap_pair_free(raw_query);
   for (size_t i = 0; i < 64; i++) {
     if (parsed_params[i] != NULL) {
       hashmap_pair_free(parsed_params[i]);
     }
-    if (headers[i] != NULL) {
-      hashmap_pair_free(headers[i]);
+    if (req.headers[i] != NULL) {
+      hashmap_pair_free(req.headers[i]);
     }
   }
 
