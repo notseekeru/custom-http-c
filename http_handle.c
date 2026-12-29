@@ -63,13 +63,12 @@ int handle_request(char *request) {
   HashMapPair *parsed_params[64] = {0};
   HashMapPair *path = NULL;
   HashMapPair *raw_query = NULL;
+  char target_copy[256];
+  strcpy(target_copy, req.request_target->value);
 
-  if (strstr(req.request_target->value, "?") != NULL) {
+  if (strstr(target_copy, "?") != NULL) {
     char *target_parts[64] = {0};
     char *raw_params[64] = {0};
-
-    char target_copy[256];
-    strcpy(target_copy, req.request_target->value);
 
     split(target_copy, '?', target_parts);
 
