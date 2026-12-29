@@ -62,9 +62,12 @@ int handle_request(char *request) {
   // query params
   char target_copy[256];
   strcpy(target_copy, req.request_target->value);
-
   if (strstr(target_copy, "?") != NULL) {
-    parse_params(target_copy, &req.path, &req.query, req.params);
+    int status = parse_params(target_copy, &req.path, &req.query, req.params);
+    if (status == 1) {
+      send_msg(.code = "400", .phrase = "Bad Request", .close_conn = 1);
+      goto cleanup;
+    }
   } else {
     req.path = hashmap_pair_create("req.path", request_line_parts[1]);
     if (req.path == NULL) {
