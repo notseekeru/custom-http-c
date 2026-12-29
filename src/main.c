@@ -52,7 +52,7 @@ int main() {
     close(client_fd);
   }
 
-  // TODO: add proper graceful shutdown and cleanup code here
+  // TODO: add proper graceful shutdown and cleanup code here, i feel like a larper when looking at the code having to copy paste online and not understanding it, so revisit it later when you do
   shutdown(socket_fd, 1);
   close(socket_fd);
 }
