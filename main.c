@@ -17,6 +17,11 @@ int main() {
     exit(1);
   }
 
+  int opt = 1; // reuses address or whatever i just picked up this code
+  if (setsockopt(server_fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)) < 0) {
+    perror("setsockopt");
+  }
+
   struct sockaddr_in addr = {0};
   addr.sin_family = AF_INET;
   addr.sin_port = htons(8900); // port number of the program
