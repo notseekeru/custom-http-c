@@ -62,7 +62,7 @@ int handle_request(char *request) {
   // query params
   HashMapPair *parsed_params[64] = {0};
   HashMapPair *path = NULL;
-  HashMapPair *raw_query = NULL;
+  HashMapPair *query = NULL;
   char target_copy[256];
   strcpy(target_copy, req.request_target->value);
 
@@ -77,12 +77,12 @@ int handle_request(char *request) {
       return 1;
     }
 
-    raw_query = hashmap_pair_create("raw_query", target_parts[1]);
-    if (raw_query == NULL) {
+    query = hashmap_pair_create("query", target_parts[1]);
+    if (query == NULL) {
       return 1;
     }
 
-    if (raw_query->value != NULL && *raw_query->value != '\0') {
+    if (query->value != NULL && *query->value != '\0') {
 
       split(target_parts[1], '&', raw_params);
 
@@ -148,7 +148,7 @@ cleanup:
   hashmap_pair_free(req.request_target);
   hashmap_pair_free(req.protocol);
   hashmap_pair_free(path);
-  hashmap_pair_free(raw_query);
+  hashmap_pair_free(query);
   for (size_t i = 0; i < 64; i++) {
     if (parsed_params[i] != NULL) {
       hashmap_pair_free(parsed_params[i]);
