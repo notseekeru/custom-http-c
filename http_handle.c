@@ -32,30 +32,30 @@ int handle_request(char *request) {
 
   req.method = hashmap_pair_create("method", request_line_parts[0]);
   if (req.method == NULL) {
-    return 1;
+    goto error;
   }
 
   req.request_target = hashmap_pair_create("request_target", request_line_parts[1]);
   if (req.request_target == NULL) {
-    return 1;
+    goto error;
   }
 
   req.protocol = hashmap_pair_create("protocol", request_line_parts[2]);
   if (req.protocol == NULL) {
-    return 1;
+    goto error;
   }
 
   req.body = hashmap_pair_create("body", raw_body);
   if (req.body == NULL) {
-    return 1;
+    goto error;
   }
 
   // headers
   status = parse_headers(req.headers, head);
   if (status == 1) {
     send_msg(.code = "400", .phrase = "Bad Request", .close_conn = 1);
-    goto cleanup;
-  };
+    goto error;
+  }
 
   char *connection_header = get_header(req.headers, "Connection");
   int is_close_conn = (connection_header != NULL && strcmp(connection_header, "close") == 0);
@@ -67,14 +67,14 @@ int handle_request(char *request) {
   if (strstr(target_copy, "?") != NULL) {
     status = parse_params(target_copy, &req.path, &req.query, req.params);
     if (status == 1) {
-      send_msg(.code = "400", .phrase = "Bad Request", .close_conn = 1);
-      goto cleanup;
+      send_msg(.code = "500", .phrase = "Internal Server Error", .close_conn = 1);
+      goto error;
     }
   } else {
     req.path = hashmap_pair_create("req.path", request_line_parts[1]);
     if (req.path == NULL) {
       send_msg(.code = "500", .phrase = "Internal Server Error", .close_conn = 1);
-      goto cleanup;
+      goto error;
     }
   }
 
@@ -91,32 +91,37 @@ int handle_request(char *request) {
     for (size_t i = 0; not_implemented_methods[i] != NULL; i++) {
       if (strcmp(req.method->value, not_implemented_methods[i]) == 0) { // if it found it
         send_msg(.code = "405", .phrase = "Method Not Allowed", .close_conn = 1);
-        goto cleanup;
+        goto error;
       }
     }
     send_msg(.code = "501", .phrase = "Not Implemented", .body = "Method is not implemented", .close_conn = 1);
-    goto cleanup;
+    goto error;
   }
 
   if (strcmp(req.protocol->value, "HTTP/1.1") != 0) { // checks the protocol if its http1.1
     send_msg(.code = "505", .phrase = "HTTP Version Not Supported", .body = "Only HTTP/1.1 is supported", .close_conn = 1);
-    goto cleanup;
+    goto error;
   }
 
   int is_options_star = (strcmp(req.method->value, "OPTIONS") == 0 && strcmp(req.path->value, "*") == 0);
   if (req.path->value[0] != '/' && !is_options_star) { // checks for the "/" or the "*" prefix if path is unknown
     send_msg(.code = "400", .phrase = "Bad Request", .body = "Path is unknown", .close_conn = 1);
-    goto cleanup;
+    goto error;
   }
 
   char *content_length = get_header(req.headers, "Content-Length");
   if (content_length != NULL && strtoul(content_length, NULL, 10) != strlen(req.body->value)) {
     send_msg(.code = "400", .phrase = "Bad Request", .body = "Client Content length not matched", .close_conn = 1);
-    goto cleanup;
+    goto error;
   }
 
   // routing
   handle_route(req.method->value, req.path->value, req.body->value, is_close_conn);
+  status = 0;
+  goto cleanup;
+
+error:
+  status = 1;
 
 cleanup:
   hashmap_pair_free(req.body);
@@ -134,5 +139,5 @@ cleanup:
     }
   }
 
-  return 0;
+  return status;
 }

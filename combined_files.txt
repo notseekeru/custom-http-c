@@ -73,6 +73,7 @@ char *get_header(HashMapPair **headers, const char *key) {
 int handle_request(char *request) {
   printf("\r\n");
   HttpRequest req = {0};
+  int status = 0; // statuses for reusable error handling for my own functions
 
   char *raw_body = strstr(request, "\r\n\r\n");
   if (raw_body != NULL) {
@@ -92,29 +93,29 @@ int handle_request(char *request) {
 
   req.method = hashmap_pair_create("method", request_line_parts[0]);
   if (req.method == NULL) {
-    return 1;
+    goto error;
   }
 
   req.request_target = hashmap_pair_create("request_target", request_line_parts[1]);
   if (req.request_target == NULL) {
-    return 1;
+    goto error;
   }
 
   req.protocol = hashmap_pair_create("protocol", request_line_parts[2]);
   if (req.protocol == NULL) {
-    return 1;
+    goto error;
   }
 
   req.body = hashmap_pair_create("body", raw_body);
   if (req.body == NULL) {
-    return 1;
+    goto error;
   }
 
   // headers
-  int status = parse_headers(req.headers, head);
+  status = parse_headers(req.headers, head);
   if (status == 1) {
     send_msg(.code = "400", .phrase = "Bad Request", .close_conn = 1);
-    return 1;
+    goto error;
   }
 
   char *connection_header = get_header(req.headers, "Connection");
@@ -125,38 +126,16 @@ int handle_request(char *request) {
   strcpy(target_copy, req.request_target->value);
 
   if (strstr(target_copy, "?") != NULL) {
-    char *target_parts[64] = {0};
-    char *raw_params[64] = {0};
-
-    split(target_copy, '?', target_parts);
-
-    req.path = hashmap_pair_create("req.path", target_parts[0]);
-    if (req.path == NULL) {
-      return 1;
-    }
-
-    req.query = hashmap_pair_create("query", target_parts[1]);
-    if (req.query == NULL) {
-      return 1;
-    }
-
-    if (req.query->value != NULL && *req.query->value != '\0') {
-
-      split(target_parts[1], '&', raw_params);
-
-      if (strstr(raw_params[0], "=") != NULL) {
-        for (size_t i = 0; i < 64 && raw_params[i] != NULL; i++) {
-          char *param_parts[64] = {0};
-          split(raw_params[i], '=', param_parts);
-
-          req.params[i] = hashmap_pair_create(param_parts[0], param_parts[1]);
-        }
-      }
+    status = parse_params(target_copy, &req.path, &req.query, req.params);
+    if (status == 1) {
+      send_msg(.code = "500", .phrase = "Internal Server Error", .close_conn = 1);
+      goto error;
     }
   } else {
     req.path = hashmap_pair_create("req.path", request_line_parts[1]);
     if (req.path == NULL) {
-      return 1;
+      send_msg(.code = "500", .phrase = "Internal Server Error", .close_conn = 1);
+      goto error;
     }
   }
 
@@ -173,32 +152,37 @@ int handle_request(char *request) {
     for (size_t i = 0; not_implemented_methods[i] != NULL; i++) {
       if (strcmp(req.method->value, not_implemented_methods[i]) == 0) { // if it found it
         send_msg(.code = "405", .phrase = "Method Not Allowed", .close_conn = 1);
-        goto cleanup;
+        goto error;
       }
     }
     send_msg(.code = "501", .phrase = "Not Implemented", .body = "Method is not implemented", .close_conn = 1);
-    goto cleanup;
+    goto error;
   }
 
   if (strcmp(req.protocol->value, "HTTP/1.1") != 0) { // checks the protocol if its http1.1
     send_msg(.code = "505", .phrase = "HTTP Version Not Supported", .body = "Only HTTP/1.1 is supported", .close_conn = 1);
-    goto cleanup;
+    goto error;
   }
 
   int is_options_star = (strcmp(req.method->value, "OPTIONS") == 0 && strcmp(req.path->value, "*") == 0);
   if (req.path->value[0] != '/' && !is_options_star) { // checks for the "/" or the "*" prefix if path is unknown
     send_msg(.code = "400", .phrase = "Bad Request", .body = "Path is unknown", .close_conn = 1);
-    goto cleanup;
+    goto error;
   }
 
   char *content_length = get_header(req.headers, "Content-Length");
   if (content_length != NULL && strtoul(content_length, NULL, 10) != strlen(req.body->value)) {
     send_msg(.code = "400", .phrase = "Bad Request", .body = "Client Content length not matched", .close_conn = 1);
-    goto cleanup;
+    goto error;
   }
 
   // routing
   handle_route(req.method->value, req.path->value, req.body->value, is_close_conn);
+  status = 0;
+  goto cleanup;
+
+error:
+  status = 1;
 
 cleanup:
   hashmap_pair_free(req.body);
@@ -216,7 +200,7 @@ cleanup:
     }
   }
 
-  return 0;
+  return status;
 }
 
 === http_message.c ===
@@ -259,6 +243,7 @@ void message(HttpResponse res) {
 #include "hashmap.h"
 #include "split.h"
 #include "http_parser.h"
+#include "http_handle.h"
 
 int parse_headers(HashMapPair **headers, char **head) {
   for (size_t i = 1; i < 64 && head[i] != NULL; i++) { // start from 1 to skip the request line
@@ -276,6 +261,38 @@ int parse_headers(HashMapPair **headers, char **head) {
     header_parts[1] += strspn(header_parts[1], " ");
     headers[i - 1] = hashmap_pair_create(header_parts[0], header_parts[1]);
   }
+  return 0;
+}
+
+int parse_params(char *target, HashMapPair **x, HashMapPair **y, HashMapPair **z) {
+  char *target_parts[64] = {0};
+  char *raw_params[64] = {0};
+
+  split(target, '?', target_parts);
+
+  *x = hashmap_pair_create("path", target_parts[0]);
+  if (*x == NULL) {
+    return 1;
+  }
+
+  *y = hashmap_pair_create("query", target_parts[1]);
+  if (*y == NULL) {
+    return 1;
+  }
+
+  if ((*y)->value != NULL && *(*y)->value != '\0') {
+    split(target_parts[1], '&', raw_params);
+
+    if (strstr(raw_params[0], "=") != NULL) {
+      for (size_t i = 0; i < 64 && raw_params[i] != NULL; i++) {
+        char *param_parts[64] = {0};
+        split(raw_params[i], '=', param_parts);
+
+        z[i] = hashmap_pair_create(param_parts[0], param_parts[1]);
+      }
+    }
+  }
+
   return 0;
 }
 
@@ -478,10 +495,14 @@ void message(HttpResponse res);
 #endif
 
 === http_parser.h ===
+#include "http_handle.h"
+
 #ifndef HTTP_PARSER_H
 #define HTTP_PARSER_H
 
 int parse_headers(HashMapPair **headers, char **head);
+
+int parse_params(char *target, HashMapPair **x, HashMapPair **y, HashMapPair **z);
 
 #endif
 
