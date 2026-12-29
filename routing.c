@@ -35,7 +35,7 @@ void handle_route(int client_fd, const char *method, const char *path, const cha
   if (strcmp(path, "/") == 0) {
     snprintf(filename, sizeof(filename), "app/index.html");
   } else {
-    snprintf(filename, sizeof(filename), "app/%s", path);
+    snprintf(filename, sizeof(filename), "app%s", path);
   }
 
   if (strcmp(method, "GET") == 0) {
