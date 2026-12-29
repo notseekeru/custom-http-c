@@ -64,34 +64,7 @@ int handle_request(char *request) {
   strcpy(target_copy, req.request_target->value);
 
   if (strstr(target_copy, "?") != NULL) {
-    char *target_parts[64] = {0};
-    char *raw_params[64] = {0};
-
-    split(target_copy, '?', target_parts);
-
-    req.path = hashmap_pair_create("req.path", target_parts[0]);
-    if (req.path == NULL) {
-      return 1;
-    }
-
-    req.query = hashmap_pair_create("query", target_parts[1]);
-    if (req.query == NULL) {
-      return 1;
-    }
-
-    if (req.query->value != NULL && *req.query->value != '\0') {
-
-      split(target_parts[1], '&', raw_params);
-
-      if (strstr(raw_params[0], "=") != NULL) {
-        for (size_t i = 0; i < 64 && raw_params[i] != NULL; i++) {
-          char *param_parts[64] = {0};
-          split(raw_params[i], '=', param_parts);
-
-          req.params[i] = hashmap_pair_create(param_parts[0], param_parts[1]);
-        }
-      }
-    }
+    parse_params(target_copy, &req.path, &req.query, req.params);
   } else {
     req.path = hashmap_pair_create("req.path", request_line_parts[1]);
     if (req.path == NULL) {
