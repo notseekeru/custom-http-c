@@ -1,5 +1,6 @@
 #include "routing.h"
 #include "http_message.h"
+#include <errno.h>
 #include <fcntl.h>
 #include <stdlib.h>
 #include <stdio.h>
@@ -41,7 +42,7 @@ void handle_route(int client_fd, const char *method, const char *path, const cha
 
     int fd = open(filename, O_RDONLY | O_NOFOLLOW);
     if (fd == -1) {
-      perror("ERR: couldn't open file");
+      fprintf(stderr, "ERR: couldn't open '%s': %s\n", filename, strerror(errno));
       send_msg(client_fd, .code = "404", .phrase = "Not Found", .body = "couldn't open file", .close_conn = is_close_conn);
       return;
     }
@@ -52,7 +53,7 @@ void handle_route(int client_fd, const char *method, const char *path, const cha
     close(fd);
 
     if (bytes_read == -1) {
-      perror("ERR: read");
+      fprintf(stderr, "ERR: read '%s': %s\n", filename, strerror(errno));
       send_msg(client_fd, .code = "500", .phrase = "Internal Server Error", .body = "read error", .close_conn = 1);
     } else {
       send_msg(client_fd, .code = "200", .phrase = "OK", .mime = get_mime(filename), .body = buffer, .close_conn = is_close_conn);
@@ -61,7 +62,7 @@ void handle_route(int client_fd, const char *method, const char *path, const cha
 
     int fd = open(filename, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW, 0644);
     if (fd == -1) {
-      perror("ERR: couldn't open file");
+      fprintf(stderr, "ERR: couldn't open '%s': %s\n", filename, strerror(errno));
       send_msg(client_fd, .code = "500", .phrase = "Internal Server Error", .body = "couldn't open file", .close_conn = 1);
       return;
     }
@@ -76,7 +77,7 @@ void handle_route(int client_fd, const char *method, const char *path, const cha
 
     int fd = open(filename, O_RDONLY | O_NOFOLLOW);
     if (fd == -1) {
-      perror("ERR: couldn't open file");
+      fprintf(stderr, "ERR: couldn't open '%s': %s\n", filename, strerror(errno));
       send_msg(client_fd, .code = "404", .phrase = "Not Found", .body = "couldn't open file", .close_conn = is_close_conn);
       return;
     }
@@ -87,7 +88,7 @@ void handle_route(int client_fd, const char *method, const char *path, const cha
     close(fd);
 
     if (bytes_read == -1) {
-      perror("ERR: read");
+      fprintf(stderr, "ERR: read '%s': %s\n", filename, strerror(errno));
       send_msg(client_fd, .code = "500", .phrase = "Internal Server Error", .body = "read error", .close_conn = 1);
     } else {
       send_msg(client_fd, .code = "200", .phrase = "OK", .mime = get_mime(filename), .body = buffer, .close_conn = is_close_conn, .head_only = 1);
