@@ -9,6 +9,8 @@
 #include "hashmap.h"
 
 int main() {
+  signal(SIGPIPE, SIG_IGN); // ignore SIGPIPE signal when browser closes mid socket
+
   int socket_fd = socket(AF_INET, SOCK_STREAM, 0);
   if (socket_fd < 0) {
     perror("socket");
