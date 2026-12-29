@@ -9,7 +9,7 @@
 #include "http_message.h"
 #include "http_parser.h"
 
-int handle_request(char *request) {
+int handle_request(int client_fd, char *request) {
   printf("\r\n");
   HttpRequest req = {0};
   int status = 0; // statuses for reusable error handling for my own functions
@@ -18,6 +18,8 @@ int handle_request(char *request) {
   if (raw_body != NULL) {
     *raw_body = '\0';
     raw_body = raw_body + 4;
+  } else {
+    raw_body = "";
   }
 
   char *head[64] = {0};
@@ -53,7 +55,7 @@ int handle_request(char *request) {
   // headers
   status = parse_headers(req.headers, head);
   if (status == 1) {
-    send_msg(.code = "400", .phrase = "Bad Request", .close_conn = 1);
+    send_msg(client_fd, .code = "400", .phrase = "Bad Request", .close_conn = 1);
     goto error;
   }
 
@@ -67,13 +69,13 @@ int handle_request(char *request) {
   if (strstr(target_copy, "?") != NULL) {
     status = parse_params(target_copy, &req.path, &req.query, req.params);
     if (status == 1) {
-      send_msg(.code = "500", .phrase = "Internal Server Error", .close_conn = 1);
+      send_msg(client_fd, .code = "500", .phrase = "Internal Server Error", .close_conn = 1);
       goto error;
     }
   } else {
     req.path = hashmap_pair_create("req.path", request_line_parts[1]);
     if (req.path == NULL) {
-      send_msg(.code = "500", .phrase = "Internal Server Error", .close_conn = 1);
+      send_msg(client_fd, .code = "500", .phrase = "Internal Server Error", .close_conn = 1);
       goto error;
     }
   }
@@ -90,33 +92,33 @@ int handle_request(char *request) {
   if ((strcmp(req.method->value, "GET") != 0) && (strcmp(req.method->value, "POST") != 0) && (strcmp(req.method->value, "HEAD") != 0) && (strcmp(req.method->value, "OPTIONS") != 0)) {
     for (size_t i = 0; not_implemented_methods[i] != NULL; i++) {
       if (strcmp(req.method->value, not_implemented_methods[i]) == 0) { // if it found it
-        send_msg(.code = "405", .phrase = "Method Not Allowed", .close_conn = 1);
+        send_msg(client_fd, .code = "405", .phrase = "Method Not Allowed", .close_conn = 1);
         goto error;
       }
     }
-    send_msg(.code = "501", .phrase = "Not Implemented", .body = "Method is not implemented", .close_conn = 1);
+    send_msg(client_fd, .code = "501", .phrase = "Not Implemented", .body = "Method is not implemented", .close_conn = 1);
     goto error;
   }
 
   if (strcmp(req.protocol->value, "HTTP/1.1") != 0) { // checks the protocol if its http1.1
-    send_msg(.code = "505", .phrase = "HTTP Version Not Supported", .body = "Only HTTP/1.1 is supported", .close_conn = 1);
+    send_msg(client_fd, .code = "505", .phrase = "HTTP Version Not Supported", .body = "Only HTTP/1.1 is supported", .close_conn = 1);
     goto error;
   }
 
   int is_options_star = (strcmp(req.method->value, "OPTIONS") == 0 && strcmp(req.path->value, "*") == 0);
   if (req.path->value[0] != '/' && !is_options_star) { // checks for the "/" or the "*" prefix if path is unknown
-    send_msg(.code = "400", .phrase = "Bad Request", .body = "Path is unknown", .close_conn = 1);
+    send_msg(client_fd, .code = "400", .phrase = "Bad Request", .body = "Path is unknown", .close_conn = 1);
     goto error;
   }
 
   char *content_length = get_header(req.headers, "Content-Length");
   if (content_length != NULL && strtoul(content_length, NULL, 10) != strlen(req.body->value)) {
-    send_msg(.code = "400", .phrase = "Bad Request", .body = "Client Content length not matched", .close_conn = 1);
+    send_msg(client_fd, .code = "400", .phrase = "Bad Request", .body = "Client Content length not matched", .close_conn = 1);
     goto error;
   }
 
   // routing
-  handle_route(req.method->value, req.path->value, req.body->value, is_close_conn);
+  handle_route(client_fd, req.method->value, req.path->value, req.body->value, is_close_conn);
   status = 0;
   goto cleanup;
 

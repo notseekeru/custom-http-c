@@ -23,10 +23,10 @@ int is_safe_path(const char *path) {            // dead simple path traversal si
   return 1;
 }
 
-void handle_route(const char *method, const char *path, const char *body, int is_close_conn) {
+void handle_route(int client_fd, const char *method, const char *path, const char *body, int is_close_conn) {
 
   if (is_safe_path(path) == 0) {
-    send_msg(.code = "403", .phrase = "Forbidden", .body = "Forbidden", .close_conn = 1);
+    send_msg(client_fd, .code = "403", .phrase = "Forbidden", .body = "Forbidden", .close_conn = 1);
     return;
   }
 
@@ -42,7 +42,7 @@ void handle_route(const char *method, const char *path, const char *body, int is
     int fd = open(filename, O_RDONLY | O_NOFOLLOW);
     if (fd == -1) {
       perror("ERR: couldn't open file");
-      send_msg(.code = "404", .phrase = "Not Found", .body = "couldn't open file", .close_conn = is_close_conn);
+      send_msg(client_fd, .code = "404", .phrase = "Not Found", .body = "couldn't open file", .close_conn = is_close_conn);
       return;
     }
 
@@ -53,16 +53,16 @@ void handle_route(const char *method, const char *path, const char *body, int is
 
     if (bytes_read == -1) {
       perror("ERR: read");
-      send_msg(.code = "500", .phrase = "Internal Server Error", .body = "read error", .close_conn = 1);
+      send_msg(client_fd, .code = "500", .phrase = "Internal Server Error", .body = "read error", .close_conn = 1);
     } else {
-      send_msg(.code = "200", .phrase = "OK", .mime = get_mime(filename), .body = buffer, .close_conn = is_close_conn);
+      send_msg(client_fd, .code = "200", .phrase = "OK", .mime = get_mime(filename), .body = buffer, .close_conn = is_close_conn);
     }
   } else if (strcmp(method, "POST") == 0) {
 
     int fd = open(filename, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW, 0644);
     if (fd == -1) {
       perror("ERR: couldn't open file");
-      send_msg(.code = "500", .phrase = "Internal Server Error", .body = "couldn't open file", .close_conn = 1);
+      send_msg(client_fd, .code = "500", .phrase = "Internal Server Error", .body = "couldn't open file", .close_conn = 1);
       return;
     }
 
@@ -71,13 +71,13 @@ void handle_route(const char *method, const char *path, const char *body, int is
     }
 
     close(fd);
-    send_msg(.code = "201", .phrase = "Created", .close_conn = is_close_conn);
+    send_msg(client_fd, .code = "201", .phrase = "Created", .close_conn = is_close_conn);
   } else if (strcmp(method, "HEAD") == 0) {
 
     int fd = open(filename, O_RDONLY | O_NOFOLLOW);
     if (fd == -1) {
       perror("ERR: couldn't open file");
-      send_msg(.code = "404", .phrase = "Not Found", .body = "couldn't open file", .close_conn = is_close_conn);
+      send_msg(client_fd, .code = "404", .phrase = "Not Found", .body = "couldn't open file", .close_conn = is_close_conn);
       return;
     }
 
@@ -88,11 +88,11 @@ void handle_route(const char *method, const char *path, const char *body, int is
 
     if (bytes_read == -1) {
       perror("ERR: read");
-      send_msg(.code = "500", .phrase = "Internal Server Error", .body = "read error", .close_conn = 1);
+      send_msg(client_fd, .code = "500", .phrase = "Internal Server Error", .body = "read error", .close_conn = 1);
     } else {
-      send_msg(.code = "200", .phrase = "OK", .mime = get_mime(filename), .body = buffer, .close_conn = is_close_conn, .head_only = 1);
+      send_msg(client_fd, .code = "200", .phrase = "OK", .mime = get_mime(filename), .body = buffer, .close_conn = is_close_conn, .head_only = 1);
     }
   } else if (strcmp(method, "OPTIONS") == 0) {
-    send_msg(.code = "204", .phrase = "No Content", .close_conn = is_close_conn);
+    send_msg(client_fd, .code = "204", .phrase = "No Content", .close_conn = is_close_conn);
   }
 }

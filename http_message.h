@@ -10,8 +10,8 @@ typedef struct {
   int head_only;
 } HttpResponse;
 
-void message(HttpResponse res);
+void message(int fd, HttpResponse res);
 
-#define send_msg(...) message((HttpResponse){__VA_ARGS__})
+#define send_msg(fd, ...) message(fd, (HttpResponse){__VA_ARGS__})
 
 #endif

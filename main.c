@@ -1,16 +1,50 @@
 #include "http_handle.h"
+#include <arpa/inet.h>
+#include <netinet/in.h>
+#include <unistd.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/socket.h>
+#include "hashmap.h"
 
 int main() {
-  char request[] = // rfc compliant request
-      "GET / HTTP/1.1\r\n"
-      "Host: localhost:8080\r\n"
-      "User-Agent: CustomClient/1.0\r\n"
-      "Accept: application/json\r\n"
-      "Content-Type: application/json; charset=utf-8\r\n"
-      "Content-Length: 49\r\n"
-      "Connection: close\r\n"
-      "\r\n"
-      "{\"username\":\"jdoe\",\"email\":\"johndoe@example.com\"}";
+  int socket_fd = socket(AF_INET, SOCK_STREAM, 0);
+  if (socket_fd < 0) {
+    perror("socket");
+    exit(1);
+  }
 
-  return handle_request(request);
+  struct sockaddr_in addr = {0};
+  addr.sin_family = AF_INET;
+  addr.sin_port = htons(8080);
+  addr.sin_addr.s_addr = INADDR_ANY;
+
+  if (bind(socket_fd, (struct sockaddr *)&addr, sizeof(addr)) < 0) {
+    perror("bind");
+    exit(1);
+  }
+
+  if (listen(socket_fd, 1) < 0) {
+    perror("listen");
+    exit(1);
+  }
+
+  while (1) {
+    int client_fd = accept(socket_fd, 0, 0);
+    if (client_fd < 0) {
+      perror("accept");
+      continue;
+    }
+    char msg_buffer[4096] = {0};
+    if (read(client_fd, msg_buffer, sizeof(msg_buffer) - 1) > 0) {
+      handle_request(client_fd, msg_buffer);
+    }
+
+    close(client_fd);
+  }
+
+  // TODO: add proper graceful shutdown and cleanup code here
+  shutdown(socket_fd, 1);
+  close(socket_fd);
 }

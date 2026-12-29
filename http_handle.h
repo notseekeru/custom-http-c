@@ -19,6 +19,6 @@ typedef struct {
     HashMapPair *params[64];
 } HttpRequest;
 
-int handle_request(char *request);
+int handle_request(int client_fd, char *request);
 
 #endif

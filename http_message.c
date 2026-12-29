@@ -3,13 +3,14 @@
 #include <string.h>
 #include <time.h>
 
-void message(HttpResponse res) {
+void message(int fd, HttpResponse res) {
   char date[64];
   time_t t = time(NULL);
 
   strftime(date, sizeof(date), "%a, %d %b %Y %H:%M:%S GMT", gmtime(&t));
 
-  printf(
+  dprintf(
+      fd,
       "HTTP/1.1 %s %s\r\n"
       "Date: %s\r\n"
       "Server: C TCP/HTTP-1.1 Engine\r\n"
