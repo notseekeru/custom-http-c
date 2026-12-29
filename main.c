@@ -17,7 +17,7 @@ int main() {
 
   struct sockaddr_in addr = {0};
   addr.sin_family = AF_INET;
-  addr.sin_port = htons(8080);
+  addr.sin_port = htons(8900); // port number of the program
   addr.sin_addr.s_addr = INADDR_ANY;
 
   if (bind(socket_fd, (struct sockaddr *)&addr, sizeof(addr)) < 0) {
