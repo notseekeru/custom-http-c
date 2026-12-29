@@ -73,7 +73,8 @@ int handle_request(char *request) {
   } else {
     req.path = hashmap_pair_create("req.path", request_line_parts[1]);
     if (req.path == NULL) {
-      return 1;
+      send_msg(.code = "500", .phrase = "Internal Server Error", .close_conn = 1);
+      goto cleanup;
     }
   }
 
