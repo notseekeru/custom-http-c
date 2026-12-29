@@ -126,24 +126,24 @@ int main() {
   char *head[64] = {0};
   split(request, '\n', head);
 
-  char *line_parts[64] = {0};
-  split(head[0], ' ', line_parts);
+  char *request_line_parts[64] = {0};
+  split(head[0], ' ', request_line_parts);
 
-  if (line_parts[2] != NULL) {
-    line_parts[2][strcspn(line_parts[2], "\r")] = '\0'; // truncated the n'th character and the rest of the string after it
+  if (request_line_parts[2] != NULL) {
+    request_line_parts[2][strcspn(request_line_parts[2], "\r")] = '\0'; // truncated the n'th character and the rest of the string after it
   }
 
-  HashMapPair *method = hashmap_pair_create("method", line_parts[0]);
+  HashMapPair *method = hashmap_pair_create("method", request_line_parts[0]);
   if (method == NULL) {
     return 1;
   }
 
-  HashMapPair *request_target = hashmap_pair_create("request_target", line_parts[1]);
+  HashMapPair *request_target = hashmap_pair_create("request_target", request_line_parts[1]);
   if (request_target == NULL) {
     return 1;
   }
 
-  HashMapPair *protocol = hashmap_pair_create("protocol", line_parts[2]);
+  HashMapPair *protocol = hashmap_pair_create("protocol", request_line_parts[2]);
   if (protocol == NULL) {
     return 1;
   }
@@ -176,7 +176,7 @@ int main() {
 
   HashMapPair *parsed_params[64] = {0};
   HashMapPair *path = NULL;
-  HashMapPair *raw_query = NULL;
+  HashMapPair *query = NULL;
 
   // query params
   if (strstr(request_target->value, "?") != NULL) {
@@ -193,12 +193,12 @@ int main() {
       return 1;
     }
 
-    raw_query = hashmap_pair_create("raw_query", target_parts[1]);
-    if (raw_query == NULL) {
+    query = hashmap_pair_create("query", target_parts[1]);
+    if (query == NULL) {
       return 1;
     }
 
-    if (raw_query->value != NULL && *raw_query->value != '\0') {
+    if (query->value != NULL && *query->value != '\0') {
 
       split(target_parts[1], '&', raw_params);
 
@@ -212,7 +212,7 @@ int main() {
       }
     }
   } else {
-    path = hashmap_pair_create("path", line_parts[1]);
+    path = hashmap_pair_create("path", request_line_parts[1]);
     if (path == NULL) {
       return 1;
     }
@@ -264,7 +264,7 @@ cleanup:
   hashmap_pair_free(request_target);
   hashmap_pair_free(protocol);
   hashmap_pair_free(path);
-  hashmap_pair_free(raw_query);
+  hashmap_pair_free(query);
   for (size_t i = 0; i < 64; i++) {
     if (parsed_params[i] != NULL) {
       hashmap_pair_free(parsed_params[i]);

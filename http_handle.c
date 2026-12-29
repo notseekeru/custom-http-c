@@ -60,9 +60,9 @@ int handle_request(char *request) {
   int is_close_conn = (connection_header != NULL && strcmp(connection_header, "close") == 0);
 
   // query params
-  HashMapPair *parsed_params[64] = {0};
   HashMapPair *path = NULL;
   HashMapPair *query = NULL;
+  HashMapPair *params[64] = {0};
   char target_copy[256];
   strcpy(target_copy, req.request_target->value);
 
@@ -91,7 +91,7 @@ int handle_request(char *request) {
           char *param_parts[64] = {0};
           split(raw_params[i], '=', param_parts);
 
-          parsed_params[i] = hashmap_pair_create(param_parts[0], param_parts[1]);
+          params[i] = hashmap_pair_create(param_parts[0], param_parts[1]);
         }
       }
     }
@@ -150,8 +150,8 @@ cleanup:
   hashmap_pair_free(path);
   hashmap_pair_free(query);
   for (size_t i = 0; i < 64; i++) {
-    if (parsed_params[i] != NULL) {
-      hashmap_pair_free(parsed_params[i]);
+    if (params[i] != NULL) {
+      hashmap_pair_free(params[i]);
     }
     if (req.headers[i] != NULL) {
       hashmap_pair_free(req.headers[i]);
