@@ -12,6 +12,7 @@
 int handle_request(char *request) {
   printf("\r\n");
   HttpRequest req = {0};
+  int status = 0; // statuses for reusable error handling for my own functions
 
   char *raw_body = strstr(request, "\r\n\r\n");
   if (raw_body != NULL) {
@@ -50,11 +51,11 @@ int handle_request(char *request) {
   }
 
   // headers
-  int status = parse_headers(req.headers, head);
+  status = parse_headers(req.headers, head);
   if (status == 1) {
     send_msg(.code = "400", .phrase = "Bad Request", .close_conn = 1);
-    return 1;
-  }
+    goto cleanup;
+  };
 
   char *connection_header = get_header(req.headers, "Connection");
   int is_close_conn = (connection_header != NULL && strcmp(connection_header, "close") == 0);
@@ -62,8 +63,9 @@ int handle_request(char *request) {
   // query params
   char target_copy[256];
   strcpy(target_copy, req.request_target->value);
+
   if (strstr(target_copy, "?") != NULL) {
-    int status = parse_params(target_copy, &req.path, &req.query, req.params);
+    status = parse_params(target_copy, &req.path, &req.query, req.params);
     if (status == 1) {
       send_msg(.code = "400", .phrase = "Bad Request", .close_conn = 1);
       goto cleanup;
