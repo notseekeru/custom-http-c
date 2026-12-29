@@ -12,6 +12,11 @@ typedef struct {
 
     // headers
     HashMapPair *headers[64];
+
+    // qeury params
+    HashMapPair *path;
+    HashMapPair *query;
+    HashMapPair *params[64];
 } HttpRequest;
 
 int handle_request(char *request);

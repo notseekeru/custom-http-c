@@ -60,9 +60,6 @@ int handle_request(char *request) {
   int is_close_conn = (connection_header != NULL && strcmp(connection_header, "close") == 0);
 
   // query params
-  HashMapPair *path = NULL;
-  HashMapPair *query = NULL;
-  HashMapPair *params[64] = {0};
   char target_copy[256];
   strcpy(target_copy, req.request_target->value);
 
@@ -72,17 +69,17 @@ int handle_request(char *request) {
 
     split(target_copy, '?', target_parts);
 
-    path = hashmap_pair_create("path", target_parts[0]);
-    if (path == NULL) {
+    req.path = hashmap_pair_create("req.path", target_parts[0]);
+    if (req.path == NULL) {
       return 1;
     }
 
-    query = hashmap_pair_create("query", target_parts[1]);
-    if (query == NULL) {
+    req.query = hashmap_pair_create("query", target_parts[1]);
+    if (req.query == NULL) {
       return 1;
     }
 
-    if (query->value != NULL && *query->value != '\0') {
+    if (req.query->value != NULL && *req.query->value != '\0') {
 
       split(target_parts[1], '&', raw_params);
 
@@ -91,13 +88,13 @@ int handle_request(char *request) {
           char *param_parts[64] = {0};
           split(raw_params[i], '=', param_parts);
 
-          params[i] = hashmap_pair_create(param_parts[0], param_parts[1]);
+          req.params[i] = hashmap_pair_create(param_parts[0], param_parts[1]);
         }
       }
     }
   } else {
-    path = hashmap_pair_create("path", request_line_parts[1]);
-    if (path == NULL) {
+    req.path = hashmap_pair_create("req.path", request_line_parts[1]);
+    if (req.path == NULL) {
       return 1;
     }
   }
@@ -127,8 +124,8 @@ int handle_request(char *request) {
     goto cleanup;
   }
 
-  int is_options_star = (strcmp(req.method->value, "OPTIONS") == 0 && strcmp(path->value, "*") == 0);
-  if (path->value[0] != '/' && !is_options_star) { // checks for the "/" or the "*" prefix if path is unknown
+  int is_options_star = (strcmp(req.method->value, "OPTIONS") == 0 && strcmp(req.path->value, "*") == 0);
+  if (req.path->value[0] != '/' && !is_options_star) { // checks for the "/" or the "*" prefix if path is unknown
     send_msg(.code = "400", .phrase = "Bad Request", .body = "Path is unknown", .close_conn = 1);
     goto cleanup;
   }
@@ -140,18 +137,18 @@ int handle_request(char *request) {
   }
 
   // routing
-  handle_route(req.method->value, path->value, req.body->value, is_close_conn);
+  handle_route(req.method->value, req.path->value, req.body->value, is_close_conn);
 
 cleanup:
   hashmap_pair_free(req.body);
   hashmap_pair_free(req.method);
   hashmap_pair_free(req.request_target);
   hashmap_pair_free(req.protocol);
-  hashmap_pair_free(path);
-  hashmap_pair_free(query);
+  hashmap_pair_free(req.path);
+  hashmap_pair_free(req.query);
   for (size_t i = 0; i < 64; i++) {
-    if (params[i] != NULL) {
-      hashmap_pair_free(params[i]);
+    if (req.params[i] != NULL) {
+      hashmap_pair_free(req.params[i]);
     }
     if (req.headers[i] != NULL) {
       hashmap_pair_free(req.headers[i]);
