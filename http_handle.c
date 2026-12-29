@@ -22,24 +22,24 @@ int handle_request(char *request) {
   char *head[64] = {0};
   split(request, '\n', head);
 
-  char *line_parts[64] = {0};
-  split(head[0], ' ', line_parts);
+  char *request_line_parts[64] = {0};
+  split(head[0], ' ', request_line_parts);
 
-  if (line_parts[2] != NULL) {
-    line_parts[2][strcspn(line_parts[2], "\r")] = '\0'; // truncated the n'th character and the rest of the string after it
+  if (request_line_parts[2] != NULL) {
+    request_line_parts[2][strcspn(request_line_parts[2], "\r")] = '\0'; // truncated the n'th character and the rest of the string after it
   }
 
-  req.method = hashmap_pair_create("method", line_parts[0]);
+  req.method = hashmap_pair_create("method", request_line_parts[0]);
   if (req.method == NULL) {
     return 1;
   }
 
-  req.request_target = hashmap_pair_create("request_target", line_parts[1]);
+  req.request_target = hashmap_pair_create("request_target", request_line_parts[1]);
   if (req.request_target == NULL) {
     return 1;
   }
 
-  req.protocol = hashmap_pair_create("protocol", line_parts[2]);
+  req.protocol = hashmap_pair_create("protocol", request_line_parts[2]);
   if (req.protocol == NULL) {
     return 1;
   }
@@ -96,7 +96,7 @@ int handle_request(char *request) {
       }
     }
   } else {
-    path = hashmap_pair_create("path", line_parts[1]);
+    path = hashmap_pair_create("path", request_line_parts[1]);
     if (path == NULL) {
       return 1;
     }
