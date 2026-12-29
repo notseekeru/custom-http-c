@@ -1,12 +1,13 @@
-#include "http_handle.h"
 #include <arpa/inet.h>
 #include <netinet/in.h>
-#include <unistd.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
+#include <unistd.h>
 #include "hashmap.h"
+#include "http_handle.h"
 
 int main() {
   signal(SIGPIPE, SIG_IGN); // ignore SIGPIPE signal when browser closes mid socket
@@ -18,7 +19,7 @@ int main() {
   }
 
   int opt = 1; // reuses address or whatever i just picked up this code
-  if (setsockopt(server_fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)) < 0) {
+  if (setsockopt(socket_fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)) < 0) {
     perror("setsockopt");
   }
 
