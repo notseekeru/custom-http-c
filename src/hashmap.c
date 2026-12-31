@@ -6,7 +6,6 @@
 
 HashMapPair *hashmap_pair_create(char *key_source, char *value_source) {
   HashMapPair *pair = malloc(sizeof(HashMapPair));
-
   if (pair == NULL) {
     return NULL;
   }
@@ -24,8 +23,8 @@ HashMapPair *hashmap_pair_create(char *key_source, char *value_source) {
     return NULL;
   }
 
-  strcpy(pair->key, key_source);     // key_source is a string, so we can use strcpy
-  strcpy(pair->value, value_source); // value_source is a string, so we can use strcpy
+  strcpy(pair->key, key_source);
+  strcpy(pair->value, value_source);
 
   return pair;
 }
